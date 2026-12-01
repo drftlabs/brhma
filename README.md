@@ -2,9 +2,10 @@
 
 **One origin. Infinite energy.** The BRHMA shop: your Home, Product and Our Story designs, with checkout, Razorpay, cash on delivery with a WhatsApp code, order tracking, legal pages, analytics and an admin panel.
 
-Next.js 14 (App Router, JavaScript) · Supabase · Razorpay · Resend · WhatsApp Cloud API.
+Next.js 15 (App Router, JavaScript) · Supabase · Razorpay · Resend · WhatsApp Cloud API.
 
 - **Put it online:** [DEPLOYMENT.md](DEPLOYMENT.md)
+- **Supabase, Vercel and admin settings:** [SETTINGS_GUIDE.md](SETTINGS_GUIDE.md)
 - **Set up the WhatsApp code:** [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md)
 
 ## Run on your computer
@@ -25,8 +26,8 @@ Never commit real keys. `.gitignore` excludes `.env*` (only the empty `.env.exam
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Your live address, with `https://` | Your domain, or the Vercel address while testing |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project address | Supabase > Project Settings > API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public key (also called publishable) | Supabase > Project Settings > API Keys |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Secret.** Full database access, server only | Same page (service_role or secret key) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The **publishable** key, `sb_publishable_...` | Supabase > Project Settings > API Keys |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** key, `sb_secret_...`. Full database access, server only | Same page (secret keys) |
 | `RAZORPAY_KEY_ID` | API key ID | Razorpay > Account & Settings > API Keys. Start with Test mode |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | The same key ID | Same value |
 | `RAZORPAY_KEY_SECRET` | **Secret** | Shown once when the key is created |
@@ -38,7 +39,8 @@ Never commit real keys. `.gitignore` excludes `.env*` (only the empty `.env.exam
 | `WHATSAPP_PHONE_ID` | Phone number ID (not the Business Account ID) | Meta app > WhatsApp > API Setup |
 | `WHATSAPP_TEMPLATE` | Template name, `cod_otp` | WhatsApp Manager > Message templates |
 | `WHATSAPP_TEMPLATE_LANG` | Template language, `en` | Same place. It must match exactly |
-| `OTP_TEST_MODE` | `1` shows the code on screen and sends nothing | Testing only. **Leave empty in production** (it is also ignored on Vercel production) |
+| `WHATSAPP_API_VERSION` | Meta Graph API version, `v26.0`. Update it before Meta retires it | Meta's Graph API changelog |
+| `OTP_TEST_MODE` | `1` shows the code on screen and sends nothing | Testing only. **Leave empty in production** (it is also ignored on Vercel production and with a live Razorpay key) |
 | `WHATSAPP_VERIFY_TOKEN` | Any long random text | You make it up; type the same in Meta's webhook form |
 | `WHATSAPP_APP_SECRET` | **Secret.** Optional, checks webhook signatures. Recommended | Meta app > App settings > Basic |
 
@@ -89,7 +91,7 @@ For new products, upload 4:5 front-view photos. The zoom points and the header's
 Tested while building:
 - `npm run build` succeeds.
 - 14 code tests pass (`npm test`): totals, discounts, stock checks, validation, OTP tokens, Razorpay signatures, order steps, admin input, permissions, statistics, CSV and legal text.
-- All SQL files ran twice in a row on a local PostgreSQL 16 with small stand-ins for Supabase's sign-in and storage tables. `tests/database.sql` passed: one-time stock deduction and return, no overselling, discount limit, rate and OTP limits, and anonymous access rules.
+- SQL files 001 to 005 ran twice in a row, including without Supabase's old automatic table permissions, on a local PostgreSQL 16 with small stand-ins for Supabase's sign-in and storage tables. `tests/database.sql` passed: one-time stock deduction and return, no overselling, discount limit, rate and OTP limits, and anonymous access rules.
 - Without Supabase keys: shop pages load in a headless browser at phone and desktop widths; the gallery, bag and checkout pop-up open.
 
 **Not tested:** a complete order from start to finish; the admin screens in use; a real Supabase project; real or test-mode Razorpay; real WhatsApp, Resend or PIN lookup; storage uploads; real phones and Safari. Work through the test list in DEPLOYMENT.md before taking money.
@@ -103,7 +105,7 @@ Tested while building:
 - A colour picker is not part of the designed product page (each Drop 01 style has one colourway), so the colour list is stored but not offered to shoppers.
 - If two people pay for the last piece at the same moment, the second order is still recorded (money has moved) and flagged **stock short** for you to refund or restock.
 - Collections, tags and compare price are managed in admin but not displayed by these designs.
-- **Next.js version:** the brief asks for Next.js 14. `npm audit` reports open advisories for it whose offered fix is a move to Next.js 16. The image optimizer, a subject of several, is switched off here, and no Server Actions or rewrites are used. This does not clear every advisory. Plan the upgrade, and check `npm audit` before launch.
+- **Next.js version:** the brief asked for Next.js 14. It was upgraded to **15.5.29** (with React 19) because no 14.x release fixes its listed security advisories. `npm audit --omit=dev` showed no known vulnerabilities on 1 Dec 2026. Check it again before launch and every month.
 
 ## Before launch
 

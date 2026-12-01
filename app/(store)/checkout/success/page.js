@@ -9,8 +9,9 @@ import { publicOrder } from '@/lib/public-order';
 export const metadata = { title: 'Order confirmation', robots: { index: false }, referrer: 'no-referrer' };
 
 export default async function Success({ searchParams }) {
-  const number = String(searchParams.o || '');
-  const key = String(searchParams.k || '');
+  const query = await searchParams;
+  const number = String(query.o || '');
+  const key = String(query.k || '');
   let order = null;
   // The signed key means only the buyer's link can show the order.
   if (hasSupabase() && number && key && safeEqual(key, orderKey(number))) {

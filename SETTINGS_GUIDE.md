@@ -1,0 +1,138 @@
+# Supabase, Vercel and admin settings
+
+Follow this in order. Menu names are as we know them; Supabase, Vercel, Razorpay and Meta rename menus from time to time.
+
+## Part 1. Supabase
+
+### 1. Create the project
+- Region: Mumbai (ap-south-1) if offered. Save the database password.
+- Keep the **Data API** enabled.
+- If you see **Automatically expose new tables**, you can leave it off. File `005_grants.sql` gives the needed permissions.
+
+### 2. Run the database files
+SQL Editor > New query. Paste one whole file, press Run, check for "Success", then do the next:
+
+1. `supabase/schema.sql`
+2. `supabase/migrations/001_functions.sql`
+3. `supabase/migrations/002_security.sql`
+4. `supabase/migrations/003_storage.sql`
+5. `supabase/migrations/004_seed.sql`
+6. `supabase/migrations/005_grants.sql`  **(new, required)**
+
+**Already ran files 1 to 5 earlier?** Run `005_grants.sql`. Running `004_seed.sql` again will **not** change rows that already exist, so newer product text (Buy now colour, limited drop line, waist and care text) must be added in Admin > Products.
+
+If you add tables later, add their permissions and run `005_grants.sql` again. It resets browser access to the public catalogue only, so add any extra browser grant to that file.
+
+### 3. API keys
+Project Settings > **API Keys**. Use the new key types. Supabase is retiring the old `anon` and `service_role` keys.
+
+| Vercel variable (name stays as written) | Paste this |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Publishable** key, `sb_publishable_...` |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** key, `sb_secret_...` |
+
+The secret key has full access. Put it only in Vercel. Never in GitHub, chat or email.
+
+### 4. Authentication > Sign In / Providers
+- **Allow new users to sign up:** ON (customer accounts need it; it never gives admin access).
+- **Email** provider: ON.
+- **Confirm email:** ON. **Do not switch this off.** Guest orders are shown to an account by email only after that email is confirmed.
+- Minimum password length: 8 or more.
+- Phone and social providers: not used.
+
+### 5. Authentication > URL Configuration
+- **Site URL:** `https://YOUR-DOMAIN`
+- **Redirect URLs:** `https://YOUR-DOMAIN/auth/callback` (for local testing also `http://localhost:3000/auth/callback`)
+
+### 6. Authentication > Emails > SMTP settings
+Set up custom SMTP so sign-in emails reach customers. The built-in sender is only meant for testing. With Resend: host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender = an address on your verified domain.
+
+### 7. Storage
+`003_storage.sql` creates the `media` bucket. Check that it exists and is **Public**. Nothing else to set.
+
+### 8. Create the owner login
+1. Authentication > Users > **Add user**: your email, a strong unique password, **Auto confirm** on.
+2. Open `supabase/create-owner.sql`, change `YOU@yourdomain.com` to that email, run it in SQL Editor.
+3. Do this only after files 1 to 6. To check: Table Editor > `admins` shows one row with `is_owner` = true.
+
+### 9. Before real sales
+Check your Supabase plan's current limits on pausing and backups. A shop needs a project that stays on and has backups.
+
+## Part 2. Vercel
+
+1. Import the GitHub repository. Framework: Next.js. Keep the default build settings. The project asks for Node 22.
+2. Settings > **Environment Variables**: add every name in `.env.example` (the README explains each). Leave `OTP_TEST_MODE` empty on the live site.
+3. Add your domain, set `NEXT_PUBLIC_SITE_URL` to it (with `https://`), then **redeploy**. Redeploy after changing any variable.
+4. Pick a function region near your Supabase region (Mumbai).
+5. Check Vercel's current plan terms. The free Hobby plan is meant for non-commercial use.
+
+**Razorpay** (start with test keys): `RAZORPAY_KEY_ID` and `NEXT_PUBLIC_RAZORPAY_KEY_ID` get the same key ID; `RAZORPAY_KEY_SECRET` gets the secret. Add a webhook to `https://YOUR-DOMAIN/api/razorpay/webhook` with events `payment.captured` and `order.paid`, and put the same webhook secret in `RAZORPAY_WEBHOOK_SECRET`. Turn on automatic capture. Live mode needs its own keys and its own webhook.
+
+**WhatsApp:** follow `WHATSAPP_SETUP.md`. `WHATSAPP_API_VERSION` is `v26.0`.
+
+## Part 3. Admin dashboard
+
+Open `https://YOUR-DOMAIN/admin` and sign in with the owner email and password. Do these in order.
+
+### 1. Settings > Payments and delivery, then Save
+
+| Setting | Starts as | What to do |
+|---|---|---|
+| Order number prefix | BR | Keep or change (letters) |
+| Shipping fee (₹) | 99 | Your real fee |
+| Free shipping from (₹) | 2999 | One ₹3,100 pair ships free at this value |
+| Cash on delivery is on | On | Keep it **off** until WhatsApp works |
+| COD charge (₹) | 100 | Your charge, or 0 |
+| COD upfront % | 0 | 0 = all on delivery, with a WhatsApp code. Above 0 = that share is paid online, **no code** |
+| Confirm 0% COD orders with a WhatsApp code | On | Keep on |
+
+### 2. Settings > Business details, then Save
+Replace every [BRACKET]: legal company name, registered address, customer care email and phone, GSTIN, return window, exchange window (7), refund days, return shipping sentence, dispatch days, delivery days, court city and state, Grievance Officer name, email and phone, and the policy date. These fill the footer and legal pages.
+
+### 3. Inventory (required)
+Stock starts at **0**, so every size shows sold out. Enter real stock for each size, then press **Save stock** on each product. Every product page says "Only 100 pieces": keep each style at 100 or fewer in total.
+
+### 4. Products
+Check name, price, photos and description. Open **Story and design details** and check: Element colour (Buy now button), Limited drop line, Fabric, and Wash and care. Check the waist and fly line under Product details.
+
+### 5. Legal pages
+Read all seven. Have a lawyer check them.
+
+### 6. Home sections and Hero slides (optional)
+Hide or reorder home sections. The first visible slide replaces the home hero photo.
+
+### 7. Discounts (optional)
+Create codes: percent or flat, minimum order, maximum uses, expiry.
+
+### 8. Settings > Team and roles (owner only)
+Add a role, then add staff with a User ID and a password of 10 or more characters. Suggested:
+
+| Role | Tick |
+|---|---|
+| Order desk | Orders, Customers, Messages, Abandoned, Inventory |
+| Catalogue | Products, Inventory, Media, Collections, Tags, Colours, Home sections, Hero slides |
+| Marketing | Dashboard, Analytics, Discounts |
+
+Give **Delete orders permanently** to no one unless needed. Set the final domain first: staff logins are tied to it.
+
+### Daily order steps
+Orders > open order > **Packed** > **Mark shipped** (courier, tracking number, link; the customer is emailed) > **Out for delivery** > **Delivered** > **COD collected** for cash orders. To cancel use **Cancel order** (stock returns once). Refund the money in Razorpay or your bank first, then press **Mark refunded**.
+
+The shop does not make GST invoices, book couriers or send refunds.
+
+## Part 4. Test before taking real money
+
+Run these on your deployed site with **Razorpay test keys**:
+
+- [ ] Sign in to `/admin`; open every tab.
+- [ ] Change one setting, save, reload: it stays.
+- [ ] Upload one image in Media; edit one product.
+- [ ] Pay online with a test payment: success page, order in admin, stock down by one, emails arrive.
+- [ ] Razorpay's webhook log shows success.
+- [ ] COD with your own phone: the WhatsApp code arrives and places the order.
+- [ ] Ship that order and mark it delivered; track it on `/track`.
+- [ ] Cancel a test order: stock returns once.
+- [ ] Create a staff user with one tab and check the others are blocked.
+
+The longer list is in `DEPLOYMENT.md`. Only after it passes, switch to live Razorpay keys, add the live webhook, redeploy and make one small real purchase.

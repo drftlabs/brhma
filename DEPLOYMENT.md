@@ -1,5 +1,7 @@
 # Put the BRHMA store online
 
+For every Supabase, Vercel and admin setting, see [SETTINGS_GUIDE.md](SETTINGS_GUIDE.md).
+
 You need: a GitHub account, [Supabase](https://supabase.com), [Vercel](https://vercel.com), [Razorpay](https://razorpay.com), [Resend](https://resend.com), a domain, and Meta for WhatsApp. Check each provider's current plans before launch, including whether the free plan allows commercial use.
 
 ## 1. GitHub
@@ -25,6 +27,7 @@ You need: a GitHub account, [Supabase](https://supabase.com), [Vercel](https://v
    3. `supabase/migrations/002_security.sql`
    4. `supabase/migrations/003_storage.sql` (creates the public `media` bucket)
    5. `supabase/migrations/004_seed.sql` (settings, five products, home sections, legal page rows)
+   6. `supabase/migrations/005_grants.sql` (required: table permissions)
 
    They are safe to run again and do not overwrite your edits.
 3. **Authentication > Sign In / Providers > Email:** keep **Confirm email ON**. The Account page shows guest orders by email only after the address is confirmed; switching this off would let someone see another person's orders.
@@ -32,7 +35,7 @@ You need: a GitHub account, [Supabase](https://supabase.com), [Vercel](https://v
 5. **Authentication > URL Configuration:** set Site URL to your address and add `https://YOUR-DOMAIN/auth/callback` to Redirect URLs.
 6. For reliable sign-in emails, add your own SMTP (Resend offers it) under Authentication > Emails.
 7. **Create the owner:** Authentication > Users > Add user (your email, strong password, auto-confirm on). Then edit the email in `supabase/create-owner.sql` and run it in the SQL Editor. The first admin ever added is the owner.
-8. Copy the project URL, public key and secret key from Project Settings.
+8. Copy the project URL, the publishable key (`sb_publishable_...`) and a secret key (`sb_secret_...`) from Project Settings > API Keys.
 
 If you edit the sample catalogue in `lib/seed-products.json` before the first setup, run `npm run seed:sql` to rebuild `004_seed.sql`.
 

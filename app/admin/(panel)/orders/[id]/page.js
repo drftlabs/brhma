@@ -1,3 +1,3 @@
 import OrderDetail from '@/components/admin/OrderDetail';
 
-export default function Page({ params }) { return <OrderDetail id={params.id} />; }
+export default async function Page({ params }) { return <OrderDetail id={(await params).id} />; }

@@ -17,14 +17,14 @@ const view = (o) => ({ ...o, payment: paymentState(o), due: amountDue(o) });
 
 export const GET = route(async (req, { params }) => {
   const admin = await requireAdmin(req, 'orders');
-  const o = await load(params.id);
+  const o = await load((await params).id);
   const whatsapp = must(await db().from('whatsapp_events').select('status,error_code,error_text,created_at').eq('phone', o.phone).order('created_at', { ascending: false }).limit(10));
   return json({ order: view(o), whatsapp, canDelete: admin.perms.includes('orders_delete') });
 });
 
 export const PATCH = route(async (req, { params }) => {
   await requireAdmin(req, 'orders');
-  const o = await load(params.id);
+  const o = await load((await params).id);
   const body = await readJson(req, 8000);
   if (body.action === 'cancel') {
     const reason = String(body.reason || '').trim().slice(0, 300);
@@ -46,7 +46,7 @@ export const PATCH = route(async (req, { params }) => {
 
 export const DELETE = route(async (req, { params }) => {
   await requireAdmin(req, 'orders_delete');
-  const o = await load(params.id);
+  const o = await load((await params).id);
   if (new URL(req.url).searchParams.get('confirm') !== o.order_number) throw new CheckoutError('Type the order number exactly to delete it.');
   // Give stock back first if this order is still holding it.
   if (o.stock_deducted && !['delivered', 'shipped', 'refunded'].includes(o.status)) await db().rpc('cancel_order', { p_id: o.id, p_reason: 'Deleted by staff' });

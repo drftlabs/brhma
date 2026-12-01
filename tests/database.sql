@@ -41,11 +41,16 @@ declare n int; ok boolean;
 begin
   assert (select count(*) from products where slug = 'terrain') = 0, 'hidden product not readable';
   assert (select count(*) from products where slug = 'orbit') = 1, 'active product readable';
-  assert (select count(*) from orders) = 0, 'orders not readable';
-  assert (select count(*) from customers) = 0, 'customers not readable';
-  assert (select count(*) from otp_codes) = 0, 'codes not readable';
-  assert (select count(*) from admins) = 0, 'admins not readable';
-  update products set price = 1; get diagnostics n = row_count; assert n = 0, 'prices not writable';
+  -- Private tables: the browser key gets "permission denied", or no rows where an older project still grants access.
+  declare t text; seen int; begin
+    foreach t in array array['orders','customers','otp_codes','admins','messages','checkouts','discounts'] loop
+      begin execute format('select count(*) from %I', t) into seen; exception when insufficient_privilege then seen := 0; end;
+      assert seen = 0, t || ' not readable';
+    end loop;
+  end;
+  ok := false;
+  begin update products set price = 1; get diagnostics n = row_count; ok := n = 0; exception when insufficient_privilege then ok := true; end;
+  assert ok, 'prices not writable';
   ok := false;
   begin insert into discounts (code, type, value) values ('HACK', 'percent', 100); exception when insufficient_privilege then ok := true; end;
   assert ok, 'cannot create discounts';
@@ -55,6 +60,23 @@ begin
   ok := false;
   begin perform confirm_order(gen_random_uuid(), 'paid', 1, 'x', true); exception when insufficient_privilege then ok := true; end;
   assert ok, 'cannot confirm orders';
+end $$;
+reset role;
+-- What the shop's server (secret key) must be able to do. Fails if 005_grants.sql was not run.
+set local role service_role;
+do $$
+declare v_number text;
+begin
+  perform count(*) from orders;
+  perform count(*) from admins;
+  perform count(*) from site_settings;
+  insert into messages (name, email, body) values ('Test', 'test@example.com', 'A test message');
+  insert into site_events (session_id, type) values ('grant-test', 'view');
+  insert into whatsapp_events (phone, status) values ('9876543210', 'accepted');
+  v_number := next_order_number('BR');
+  assert v_number like 'BR-%', 'order numbers work';
+  assert hit_rate_limit('grant-test', 1, 60), 'rate limit callable';
+  delete from messages where email = 'test@example.com';
 end $$;
 reset role;
 rollback;
