@@ -9,3 +9,6 @@ body{font-family:var(--font);font-weight:300;background:var(--bone);color:var(--
 button,input,select,textarea{font-family:var(--font)}
 button{cursor:pointer}button:disabled{cursor:default}
 :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* No pinch or double-tap zoom. Scrolling and taps still work. */
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
