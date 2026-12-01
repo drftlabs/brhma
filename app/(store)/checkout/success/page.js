@@ -6,6 +6,8 @@ import { db, hasSupabase } from '@/lib/supabase-admin';
 import { orderKey, safeEqual } from '@/lib/tokens';
 import { publicOrder } from '@/lib/public-order';
 
+// Personal page: never cached.
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Order confirmation', robots: { index: false }, referrer: 'no-referrer' };
 
 export default async function Success({ searchParams }) {

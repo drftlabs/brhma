@@ -36,7 +36,7 @@ export default function OrderDetail({ id }) {
 
   return (
     <>
-      <Title actions={<Link href="/admin/orders">All orders</Link>}>{o.order_number}</Title>
+      <Title actions={<Link href="/admin/orders" prefetch={false}>All orders</Link>}>{o.order_number}</Title>
       <p><Badge value={o.status} /> <span className="a-badge a-mute">stage: {o.stage.replace(/_/g, ' ')}</span> <b>{o.payment}</b>{o.phone_verified && <span className="a-badge a-good">phone verified on WhatsApp</span>}</p>
       {o.notes && /SHORTFALL|limit/i.test(o.notes) && <p className="a-alert">{o.notes}</p>}
       <p className="s-error" role="status">{message}</p>

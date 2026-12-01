@@ -40,7 +40,7 @@ export default function Dashboard() {
           </div>
           <h2>Recent orders</h2>
           <Table rows={data.recent} columns={[
-            { k: 'order_number', label: 'Order', render: (r) => <Link href={'/admin/orders/' + r.id}>{r.order_number}</Link> }, { k: 'name', label: 'Customer' },
+            { k: 'order_number', label: 'Order', render: (r) => <Link href={'/admin/orders/' + r.id} prefetch={false}>{r.order_number}</Link> }, { k: 'name', label: 'Customer' },
             { k: 'total', label: 'Total', render: (r) => rupees(r.total) }, { k: 'payment', label: 'Payment' }, { k: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> }, { k: 'created_at', label: 'Placed', render: (r) => when(r.created_at) },
           ]} />
           <h2>Low stock ({data.lowCount})</h2>

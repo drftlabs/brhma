@@ -26,7 +26,7 @@ export default function Orders() {
       {data && (
         <>
           <Table rows={data.rows} empty="No orders match." columns={[
-            { k: 'order_number', label: 'Order', render: (r) => <><Link href={'/admin/orders/' + r.id}><b>{r.order_number}</b></Link>{r.flag && <span className="a-badge a-bad">stock short</span>}</> },
+            { k: 'order_number', label: 'Order', render: (r) => <><Link href={'/admin/orders/' + r.id} prefetch={false}><b>{r.order_number}</b></Link>{r.flag && <span className="a-badge a-bad">stock short</span>}</> },
             { k: 'created_at', label: 'Placed', render: (r) => when(r.created_at) },
             { k: 'name', label: 'Customer', render: (r) => `${r.name}, ${r.city}` },
             { k: 'items', label: 'Pieces' },

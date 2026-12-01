@@ -114,3 +114,11 @@ Follow [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md). Until it is ready, either set `OT
 | Paid in Razorpay but order pending | Webhook URL, secret and events; the live/test keys must match |
 | Staff cannot sign in | `NEXT_PUBLIC_SITE_URL` changed after the user was created |
 | Account link in email fails | The redirect URL in Supabase |
+
+## Page caching (keeps Vercel function usage low)
+- Public pages are cached and rebuilt in the background at most once a minute. Admin edits usually show in 1 to 3 minutes. After a quiet spell, the first visitor can still get the old copy; refresh once.
+- Checkout still reads prices, stock and COD rules directly from the database.
+- The build now reads the catalogue. Set the Supabase variables and run SQL 001 to 005 before deploying, or the build can fail.
+- Do not add `force-dynamic`, `cookies()` or `headers()` to `app/(store)/layout.js`.
+- To check: open DevTools > Network, reload a public page twice and look for `x-vercel-cache: HIT` (or STALE).
+

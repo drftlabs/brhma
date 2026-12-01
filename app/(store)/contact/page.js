@@ -1,10 +1,10 @@
 import PageShell from '@/components/store/PageShell';
 import ContactForm from '@/components/store/ContactForm';
-import { getSettings } from '@/lib/settings';
+import { getPublicSettings } from '@/lib/settings';
 
 export const metadata = { title: 'Contact' };
 export default async function Contact() {
-  const { store } = await getSettings();
+  const { store } = await getPublicSettings();
   return (
     <PageShell title="Talk to us.">
       <p>Customer care: {store.contact_email}, {store.contact_phone}</p>

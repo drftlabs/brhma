@@ -2,6 +2,9 @@ import { notFound } from 'next/navigation';
 import { ProductView } from '@/components/store/PageClients';
 import { getProducts } from '@/lib/catalogue';
 
+// Each product page is cached the first time someone opens it. Nothing is read at build time.
+export function generateStaticParams() { return []; }
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = (await getProducts()).find((x) => x.k === slug);

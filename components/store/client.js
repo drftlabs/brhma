@@ -17,8 +17,11 @@ export function sessionId() {
   s.at = now; save('brhma_session', s);
   return s.id;
 }
+// The server ignores these visitors anyway, so do not call it at all.
+const isRobot = () => navigator.webdriver || /bot|crawl|spider|preview|headless/i.test(navigator.userAgent);
 export function track(type, extra = {}) {
   try {
+    if (isRobot()) return;
     const body = JSON.stringify({ type, sessionId: sessionId(), visitorId: visitorId(), path: location.pathname, ...extra });
     if (!navigator.sendBeacon?.('/api/events', body)) fetch('/api/events', { method: 'POST', body, keepalive: true });
   } catch { /* analytics must never break the shop */ }

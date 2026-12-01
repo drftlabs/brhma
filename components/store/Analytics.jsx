@@ -20,7 +20,8 @@ export default function Analytics() {
       if (sent) return;
       sent = true;
       const duration = Math.round((seen + (start ? Date.now() - start : 0)) / 1000);
-      if (duration > 0) track('view', { duration, path });
+      // Very short visits (instant bounces from ads) skip this second call.
+      if (duration >= 5) track('view', { duration, path });
     };
     const visibility = () => {
       if (document.visibilityState === 'hidden') { seen += start ? Date.now() - start : 0; start = 0; }
