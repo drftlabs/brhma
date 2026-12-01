@@ -1,0 +1,24 @@
+{
+  "name": "brhma-store",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --import ./tests/register.mjs --test tests/store.test.mjs",
+    "seed:sql": "node scripts/make-seed.mjs",
+    "preview:html": "node preview/build.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.45.0",
+    "next": "^14.2.33",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@fontsource/poppins": "^5.3.0",
+    "esbuild": "^0.28.2"
+  }
+}
