@@ -1,0 +1,29 @@
+'use client';
+import { useState } from 'react';
+import { api, useData, Status, Title, Table } from './ui';
+import { rupees, when } from '@/lib/format';
+
+export default function Abandoned() {
+  const { data, error, loading, reload } = useData('/api/admin/abandoned');
+  const [message, setMessage] = useState('');
+  const remind = async (r) => { setMessage('Sending…'); const res = await api('/api/admin/abandoned', { sessionId: r.session_id }); setMessage(res.ok ? 'Reminder sent.' : res.data.error); reload(); };
+  const remove = async (r) => { if (!window.confirm('Remove this record?')) return; await api('/api/admin/abandoned?id=' + encodeURIComponent(r.session_id), undefined, 'DELETE'); reload(); };
+  return (
+    <>
+      <Title>Abandoned checkouts</Title>
+      <p className="s-sub">People who entered contact details and did not finish within 30 minutes. Each can get one email reminder. Only send marketing messages to people who agreed to receive them.</p>
+      <p className="s-error" role="status">{message}</p>
+      <Status loading={loading} error={error} />
+      {data && <Table rows={data.rows} keyOf={(r) => r.session_id} columns={[
+        { k: 'updated_at', label: 'Last seen', render: (r) => when(r.updated_at) },
+        { k: 'who', label: 'Shopper', render: (r) => <>{r.name || 'No name'}<br />{r.email}{r.phone && <><br /><a href={'tel:+91' + r.phone}>+91 {r.phone}</a></>}</> },
+        { k: 'cart', label: 'Bag', render: (r) => r.cart.map((i, n) => <div key={n}>{i.name}, size {i.size} × {i.qty}</div>) },
+        { k: 'value', label: 'Value', render: (r) => rupees(r.value) },
+        { k: 'act', label: 'Action', render: (r) => <>
+          {r.reminder_sent_at ? <small>Reminded {when(r.reminder_sent_at)}</small> : r.email && <button type="button" className="s-link" onClick={() => remind(r)}>Email reminder</button>}{' '}
+          <button type="button" className="s-link" onClick={() => remove(r)}>Remove</button>
+        </> },
+      ]} />}
+    </>
+  );
+}

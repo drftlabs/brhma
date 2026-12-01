@@ -1,0 +1,232 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStore } from './StoreProvider';
+import OtpModal from './OtpModal';
+import { api, load, navigate, save, sessionId, toCartPayload, track } from './client';
+import { rupees } from '@/lib/format';
+import { isEmail, isPhone, isPin, normalisePhone, validateCustomer } from '@/lib/validate';
+
+const EMPTY = { name: '', email: '', phone: '', pincode: '', address: '', landmark: '', city: '', state: '' };
+
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = () => resolve(true);
+    s.onerror = () => { s.remove(); resolve(false); };
+    document.body.appendChild(s);
+  });
+}
+
+function Field({ id, label, error, children }) {
+  return (
+    <div className={'s-field' + (error ? ' s-bad' : '')}>
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error && <p className="s-error" id={id + '-error'}>{error}</p>}
+    </div>
+  );
+}
+
+export default function CheckoutForm() {
+  const { cart, ready, settings, clear, actions } = useStore();
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [method, setMethod] = useState('online');
+  const [codeInput, setCodeInput] = useState('');
+  const [code, setCode] = useState('');
+  const [codeMessage, setCodeMessage] = useState('');
+  const [quote, setQuote] = useState(null);
+  const [quoteError, setQuoteError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [otp, setOtp] = useState(false);
+  const [pinNote, setPinNote] = useState('');
+  const [reload, setReload] = useState(0);
+  const formRef = useRef(null);
+  const lastPin = useRef('');
+
+  useEffect(() => { const saved = load('brhma_customer', null); if (saved) { setForm({ ...EMPTY, ...saved }); lastPin.current = saved.pincode || ''; } track('checkout'); }, []);
+
+  // Server prices the bag whenever it or the code changes.
+  const bagKey = JSON.stringify(toCartPayload(cart));
+  useEffect(() => {
+    if (!ready || !cart.length) return undefined;
+    let live = true;
+    api('/api/checkout/quote', { cart: JSON.parse(bagKey), discountCode: code, method }).then((r) => {
+      if (!live) return;
+      if (!r.ok) { setQuote(null); setQuoteError(r.data.error); return; }
+      setQuoteError(''); setQuote(r.data);
+      if (r.data.discountError) { setCodeMessage(r.data.discountError); setCode(''); }
+      if (method === 'cod' && !r.data.cod) setMethod('online');
+    });
+    return () => { live = false; };
+  }, [bagKey, code, ready, reload]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const set = (k) => (e) => {
+    let v = e.target.value;
+    if (k === 'phone') { const d = v.replace(/\D/g, ''); v = d.length > 10 ? normalisePhone(d).slice(0, 10) : d; }
+    if (k === 'pincode') v = v.replace(/\D/g, '').slice(0, 6);
+    setForm((f) => ({ ...f, [k]: v }));
+    setErrors((x) => ({ ...x, [k]: undefined }));
+  };
+
+  useEffect(() => {
+    const pin = form.pincode;
+    if (!isPin(pin) || pin === lastPin.current) return;
+    lastPin.current = pin; setPinNote('Finding your city…');
+    api('/api/pin?pin=' + pin).then((r) => {
+      if (lastPin.current !== pin) return;
+      if (r.ok && r.data.ok) { setForm((f) => ({ ...f, city: r.data.city, state: r.data.state })); setErrors((x) => ({ ...x, city: undefined, state: undefined })); setPinNote(''); }
+      else setPinNote('Type your city and state below.');
+    });
+  }, [form.pincode]);
+
+  // Saved quietly so the shop can send one reminder if checkout is left unfinished.
+  useEffect(() => {
+    if (!cart.length || (!isEmail(form.email) && !isPhone(form.phone))) return undefined;
+    const t = setTimeout(() => api('/api/checkout/abandoned', { sessionId: sessionId(), name: form.name, email: form.email, phone: form.phone, cart: toCartPayload(cart) }), 2000);
+    return () => clearTimeout(t);
+  }, [form.name, form.email, form.phone, bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const totals = quote ? (method === 'cod' && quote.cod ? quote.cod : quote.online) : null;
+
+  const applyCode = async () => {
+    const wanted = codeInput.trim().toUpperCase();
+    if (!wanted) return;
+    setCodeMessage('Checking…');
+    const r = await api('/api/checkout/discount', { cart: toCartPayload(cart), code: wanted, method });
+    if (!r.ok) { setCodeMessage(r.data.error); return; }
+    setCode(r.data.code); setCodeInput(''); setCodeMessage('');
+  };
+
+  const finish = (url) => { clear(); navigate(url); };
+
+  const create = useCallback(async (data, otpToken) => {
+    setBusy(true); setNotice('');
+    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: data, method, discountCode: code, otpToken, expectedTotal: totals?.total, sessionId: sessionId() });
+    setOtp(false);
+    if (!r.ok) {
+      setBusy(false);
+      if (r.data.needOtp) { setOtp(true); return; }
+      if (r.data.fields) setErrors(r.data.fields);
+      if (r.status === 409) setReload((n) => n + 1);
+      setNotice(r.data.error);
+      return;
+    }
+    if (r.data.done) { finish(r.data.redirect); return; }
+    if (!(await loadRazorpay())) { setBusy(false); setNotice('The payment window could not load. Check your connection and try again.'); return; }
+    const pay = new window.Razorpay({
+      key: r.data.key, amount: r.data.amount, currency: 'INR', order_id: r.data.razorpayOrderId,
+      name: settings.store.business_name, description: 'Order ' + r.data.orderNumber,
+      prefill: { name: data.name, email: data.email, contact: '+91' + data.phone },
+      notes: { order_number: r.data.orderNumber }, theme: { color: '#141416' },
+      handler: async (res) => {
+        const v = await api('/api/checkout/verify', res);
+        if (v.ok) { finish(v.data.redirect); return; }
+        setBusy(false); setNotice(v.data.error);
+      },
+      modal: { ondismiss: () => { setBusy(false); setNotice('Payment was not completed. Your bag is saved.'); } },
+    });
+    pay.on('payment.failed', (e) => setNotice(e?.error?.description || 'The payment failed. Try again or choose another way to pay.'));
+    pay.open();
+  }, [cart, method, code, totals, settings]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (busy || !totals) return;
+    const check = validateCustomer(form);
+    if (!check.ok) {
+      setErrors(check.errors);
+      const first = Object.keys(EMPTY).find((k) => check.errors[k]);
+      formRef.current?.querySelector('#co-' + first)?.focus();
+      return;
+    }
+    setErrors({}); setForm(check.data); save('brhma_customer', check.data);
+    if (method === 'cod' && totals.due_now === 0 && settings.commerce.cod_otp_required) { setNotice(''); setOtp(true); return; }
+    create(check.data);
+  };
+
+  if (!ready) return <p>Loading…</p>;
+  if (!cart.length) return <div className="s-empty"><p>Your bag is empty.</p><a className="s-btn" href="/">Back to the shop</a></div>;
+
+  const input = (k, label, props = {}) => (
+    <Field id={'co-' + k} label={label} error={errors[k]}>
+      <input id={'co-' + k} name={k} value={form[k]} onChange={set(k)} aria-invalid={Boolean(errors[k])} aria-describedby={errors[k] ? `co-${k}-error` : undefined} required {...props} />
+    </Field>
+  );
+  const payLabel = !totals ? 'Please wait…' : method === 'online' ? `Pay ${rupees(totals.total)}` : totals.due_now > 0 ? `Pay ${rupees(totals.due_now)} now` : `Place order · ${rupees(totals.total)}`;
+
+  return (
+    <form ref={formRef} className="s-form" onSubmit={submit} noValidate>
+      <fieldset>
+        <legend>Delivery details</legend>
+        {input('name', 'Full name', { autoComplete: 'name' })}
+        {input('email', 'Email', { type: 'email', inputMode: 'email', autoComplete: 'email' })}
+        <Field id="co-phone" label="Phone number" error={errors.phone}>
+          <div className="s-prefix"><span>+91</span><input id="co-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} aria-invalid={Boolean(errors.phone)} required /></div>
+        </Field>
+        {input('pincode', 'PIN code', { inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 6 })}
+        {pinNote && <p className="s-sub">{pinNote}</p>}
+        {input('address', 'Address (house no., street, area)', { autoComplete: 'street-address' })}
+        {input('landmark', 'Landmark')}
+        <div className="s-two">
+          {input('city', 'City', { autoComplete: 'address-level2' })}
+          {input('state', 'State', { autoComplete: 'address-level1' })}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Discount code</legend>
+        <div className="s-inline">
+          <input aria-label="Discount code" value={codeInput} onChange={(e) => setCodeInput(e.target.value)} autoCapitalize="characters" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode(); } }} />
+          <button type="button" className="s-btn s-ghost" onClick={applyCode}>Apply</button>
+        </div>
+        {code && <p className="s-sub">{code} applied. <button type="button" className="s-link" onClick={() => setCode('')}>Remove</button></p>}
+        {codeMessage && <p className="s-error" role="status">{codeMessage}</p>}
+      </fieldset>
+
+      <fieldset>
+        <legend>Payment</legend>
+        <label className={'s-pay' + (method === 'online' ? ' s-on' : '')}>
+          <input type="radio" name="method" checked={method === 'online'} onChange={() => setMethod('online')} />
+          <span><strong>Pay online</strong><small>UPI, cards, net banking, wallets</small></span>
+          {quote && <em>{quote.online.shipping === 0 ? 'FREE SHIPPING' : `${rupees(quote.online.shipping)} shipping`}</em>}
+        </label>
+        {quote?.cod && (
+          <label className={'s-pay' + (method === 'cod' ? ' s-on' : '')}>
+            <input type="radio" name="method" checked={method === 'cod'} onChange={() => setMethod('cod')} />
+            <span><strong>Cash on delivery</strong><small>{quote.cod.due_now > 0 ? `${rupees(quote.cod.due_now)} now, ${rupees(quote.cod.due_on_delivery)} on delivery` : 'Pay everything on delivery'}</small></span>
+            <em>{quote.cod.cod_fee > 0 ? `${rupees(quote.cod.cod_fee)} COD charges` : 'No COD charges'}</em>
+          </label>
+        )}
+      </fieldset>
+
+      <fieldset>
+        <legend>Order summary</legend>
+        <ul className="s-mini">
+          {(quote?.lines || cart).map((l) => <li key={l.productId + l.size}><img src={l.image} alt="" /><span>{l.name}<small>Size {l.size} × {l.qty}</small></span><b>{rupees(l.price * l.qty)}</b></li>)}
+        </ul>
+        {totals && (
+          <>
+            <p className="s-row"><span>Subtotal</span><span>{rupees(totals.subtotal)}</span></p>
+            {totals.discount_amount > 0 && <p className="s-row"><span>Discount</span><span>−{rupees(totals.discount_amount)}</span></p>}
+            <p className="s-row"><span>Shipping</span><span>{totals.shipping ? rupees(totals.shipping) : 'Free'}</span></p>
+            {totals.cod_fee > 0 && <p className="s-row"><span>COD charges</span><span>{rupees(totals.cod_fee)}</span></p>}
+            <p className="s-row s-big"><span>Total</span><span>{rupees(totals.total)}</span></p>
+            {method === 'cod' && totals.due_now > 0 && <p className="s-row"><span>Due on delivery</span><span>{rupees(totals.due_on_delivery)}</span></p>}
+          </>
+        )}
+        {quoteError && <p className="s-error" role="alert">{quoteError} <button type="button" className="s-link" onClick={actions.openBag}>Open bag</button></p>}
+      </fieldset>
+
+      <p className="s-sub">By ordering you accept our <a href="/policies/terms" target="_blank" rel="noopener">Terms</a> and <a href="/policies/privacy" target="_blank" rel="noopener">Privacy Policy</a>, including order messages by email, phone and WhatsApp.</p>
+      <div className="s-sticky">
+        {notice && <p className="s-error" role="alert">{notice}</p>}
+        <button type="submit" className="s-btn s-full" disabled={busy || !totals}>{busy ? 'Please wait…' : payLabel}</button>
+      </div>
+      {otp && <OtpModal phone={normalisePhone(form.phone)} onEdit={() => { setOtp(false); setTimeout(() => formRef.current?.querySelector('#co-phone')?.focus(), 60); }} onVerified={(token) => create(validateCustomer(form).data, token)} />}
+    </form>
+  );
+}
