@@ -787,6 +787,26 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                       {"86 cm"}
                     </td>
                   </tr>
+                  <tr>
+                    <th scope={"row"} style={{"textAlign": "left", "padding": "11px 6px", "borderTop": "1px solid #CFCBC2", "fontWeight": "500"}}>
+                      {"38"}
+                    </th>
+                    <td style={{"padding": "11px 6px", "borderTop": "1px solid #CFCBC2"}}>
+                      {"38 in"}
+                      <br />
+                      {"97 cm"}
+                    </td>
+                    <td style={{"padding": "11px 6px", "borderTop": "1px solid #CFCBC2"}}>
+                      {"46 in"}
+                      <br />
+                      {"117 cm"}
+                    </td>
+                    <td style={{"padding": "11px 6px", "borderTop": "1px solid #CFCBC2"}}>
+                      {"34 in"}
+                      <br />
+                      {"86 cm"}
+                    </td>
+                  </tr>
                 </tbody>
               </table>
               <p style={{"margin": "12px 0 0", "fontSize": "12px", "lineHeight": "1.6", "color": "#4A4945"}}>

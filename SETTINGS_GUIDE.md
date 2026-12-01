@@ -19,11 +19,15 @@ SQL Editor > New query. Paste one whole file, press Run, check for "Success", th
 5. `supabase/migrations/004_seed.sql`
 6. `supabase/migrations/005_grants.sql`  **(new, required)**
 
+**Added the products before size 38 was introduced?** Also run `supabase/migrations/006_add_size_38.sql` once, then enter size 38 stock in Admin > Inventory. New setups already include 38.
+
 **Already ran files 1 to 5 earlier?** Run `005_grants.sql`. Running `004_seed.sql` again will **not** change rows that already exist, so newer product text (Buy now colour, limited drop line, waist and care text) must be added in Admin > Products.
 
 If you add tables later, add their permissions and run `005_grants.sql` again. It resets browser access to the public catalogue only, so add any extra browser grant to that file.
 
 ### 3. API keys
+**Using the Supabase integration for Vercel?** The code also accepts the names it creates: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. Check that these and `NEXT_PUBLIC_SUPABASE_URL` exist for Production, then redeploy. The database files, owner login and sign-in URLs below are still done by hand.
+
 Project Settings > **API Keys**. Use the new key types. Supabase is retiring the old `anon` and `service_role` keys.
 
 | Vercel variable (name stays as written) | Paste this |
