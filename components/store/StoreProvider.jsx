@@ -2,6 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { api, load, save, track } from './client';
+import { pixel } from './pixel';
+import { lineData } from '@/lib/meta-pixel';
 import Modal, { CloseIcon } from './Modal';
 import CartDrawer from './CartDrawer';
 import CheckoutForm from './CheckoutForm';
@@ -57,6 +59,7 @@ export default function StoreProvider({ settings, menu, policies, children }) {
       return old.map((l) => (l === found ? { ...l, ...line, qty: Math.min(10, line.max, l.qty + 1) } : l));
     });
     track('cart');
+    pixel('AddToCart', lineData([{ id: product.k, price: product.price, qty: 1 }]));
   }, []);
 
   const actions = useMemo(() => ({
@@ -64,7 +67,7 @@ export default function StoreProvider({ settings, menu, policies, children }) {
     buy: (product, size) => {
       // "Buy now" adds the item once, then goes straight to checkout.
       setCart((old) => (old.some((l) => l.productId === product.id && l.size === size) ? old : [...old, { productId: product.id, slug: product.k, name: product.n, image: product.img, price: product.price, size, color: '', qty: 1, max: Number(product.sizes?.[size]) || 1 }]));
-      track('cart'); setPanel('checkout');
+      track('cart'); pixel('AddToCart', lineData([{ id: product.k, price: product.price, qty: 1 }])); setPanel('checkout');
     },
     openBag: () => setPanel('bag'),
     openCheckout: () => setPanel(location.pathname === '/checkout' ? null : 'checkout'),
@@ -73,7 +76,7 @@ export default function StoreProvider({ settings, menu, policies, children }) {
     closePanel: () => setPanel(null),
     wish: async (product, on) => {
       const r = await api('/api/wishlist', { productId: product.id, on });
-      if (r.ok) setWished((w) => (on ? [...new Set([...w, product.k])] : w.filter((s) => s !== product.k)));
+      if (r.ok) { setWished((w) => (on ? [...new Set([...w, product.k])] : w.filter((s) => s !== product.k))); if (on) pixel('AddToWishlist', lineData([{ id: product.k, price: product.price, qty: 1 }])); }
       return r.ok ? { ok: true } : { ok: false, error: r.data.error };
     },
     share: async (product) => {

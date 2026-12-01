@@ -67,7 +67,7 @@ Theme colours, fonts and corner sizes for pop-ups, plain pages and admin are in 
 | Name, price, photos, description, element, Hindi watermark, zoom points | Products |
 | Stock and sizes | Inventory |
 | Home section order and visibility | Home sections |
-| Home hero photo | Hero slides (first visible slide) |
+| Home banner, home page words and photos, Our Story words and photos | Home & story pages |
 | Shipping, COD charge, upfront %, WhatsApp code on/off | Settings |
 | Business name, GSTIN, grievance officer (footer and legal pages) | Settings |
 | Policy wording | Legal pages |

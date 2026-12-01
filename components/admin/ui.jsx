@@ -63,7 +63,24 @@ export function Bars({ rows, format = (v) => v, empty = 'No data in this range.'
 export const RangePicker = ({ ranges, value, onChange }) => (
   <div className="s-tabs" role="group" aria-label="Date range">{ranges.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>)}</div>
 );
-export async function uploadImage(file) {
+const UPLOAD_LIMIT = 4 * 1024 * 1024;
+/** Photos over 4 MB are made smaller in the browser (JPEG, longest side 2400 px or less). */
+export async function fitImage(file) {
+  if (file.size <= UPLOAD_LIMIT) return { file, shrunk: false };
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return { file, shrunk: false };
+  for (const [side, quality] of [[2400, 0.9], [2000, 0.85], [1600, 0.82]]) {
+    const scale = Math.min(1, side / Math.max(img.width, img.height));
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', quality));
+    if (blob && blob.size <= UPLOAD_LIMIT) return { file: new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }), shrunk: true };
+  }
+  return { file, shrunk: false };
+}
+export async function uploadImage(original) {
+  const { file } = await fitImage(original);
   const body = new FormData();
   body.append('file', file);
   try {
@@ -71,4 +88,31 @@ export async function uploadImage(file) {
     const data = await res.json().catch(() => ({ error: 'Upload failed. Try a smaller image.' }));
     return { ok: res.ok, data };
   } catch { return { ok: false, data: { error: 'No connection.' } }; }
+}
+
+/** Saves text made in the browser as a CSV file. */
+export function saveCsv(name, csv) {
+  saveBlob(name, new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+}
+function saveBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+/** Downloads a file from an admin address and returns an error message instead of opening an error page. */
+export async function downloadFile(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return (await res.json().catch(() => ({}))).error || 'Download failed.';
+    const name = res.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] || 'download.csv';
+    saveBlob(name, await res.blob());
+    return '';
+  } catch { return 'No connection.'; }
+}
+/** Reads a chosen CSV file. Excel's plain "CSV" breaks ₹ and Hindi, so only UTF-8 is accepted. */
+export async function readCsvFile(file) {
+  if (file.size > 1200000) throw new Error('The file is too large. Split it into smaller files.');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); }
+  catch { throw new Error('This file is not UTF-8. In Excel choose “Save as” and then “CSV UTF-8”.'); }
 }

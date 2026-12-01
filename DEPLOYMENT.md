@@ -100,7 +100,7 @@ Follow [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md). Until it is ready, either set `OT
 - [ ] Policy pop-ups: Esc, outside click, close button; `/policies/terms` opens directly.
 - [ ] Account: sign up, confirm email, see orders, save a wishlist item.
 - [ ] Staff with one tab cannot open other tabs, by link either.
-- [ ] Media upload, product edit, home section order, hero slide.
+- [ ] Media upload, product edit, home section order, a Home & story pages edit (check it appears within about a minute).
 - [ ] Dashboard and analytics numbers match your test orders.
 - [ ] `OTP_TEST_MODE` is empty in production.
 

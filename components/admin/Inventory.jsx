@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { api, useData, Status, Title } from './ui';
+import { api, useData, Status, Title, RangePicker } from './ui';
+import { StockGrid, StockFile } from './BulkStock';
 
 function Row({ product, onSaved, say }) {
   const [sizes, setSizes] = useState(product.sizes || {});
@@ -35,13 +36,19 @@ function Row({ product, onSaved, say }) {
 export default function Inventory() {
   const { data, error, loading, reload } = useData('/api/admin/inventory');
   const [message, setMessage] = useState('');
+  const [mode, setMode] = useState('grid');
+  // The grid is rebuilt when stock changes, but stays in place while it reloads.
+  const version = JSON.stringify(data?.rows.map((p) => [p.id, p.sizes]));
   return (
     <>
       <Title>Inventory</Title>
       <p className="s-sub">Stock goes down when an order is confirmed and comes back once if it is cancelled.</p>
+      <RangePicker ranges={[['grid', 'Bulk grid'], ['file', 'Stock file (CSV)'], ['one', 'One by one']]} value={mode} onChange={(m) => { setMode(m); setMessage(''); }} />
       <p className="s-error" role="status">{message}</p>
-      <Status loading={loading} error={error} />
-      {data?.rows.map((p) => <Row key={p.id + JSON.stringify(p.sizes) + p.low_stock} product={p} onSaved={reload} say={setMessage} />)}
+      <Status loading={loading && !data} error={error} />
+      {data && mode === 'grid' && <StockGrid key={version} products={data.rows} onSaved={reload} say={setMessage} />}
+      {mode === 'file' && <StockFile onSaved={reload} />}
+      {mode === 'one' && data?.rows.map((p) => <Row key={p.id + JSON.stringify(p.sizes) + p.low_stock} product={p} onSaved={reload} say={setMessage} />)}
     </>
   );
 }

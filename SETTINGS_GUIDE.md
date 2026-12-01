@@ -103,8 +103,9 @@ Check name, price, photos and description. Open **Story and design details** and
 ### 5. Legal pages
 Read all seven. Have a lawyer check them.
 
-### 6. Home sections and Hero slides (optional)
-Hide or reorder home sections. The first visible slide replaces the home hero photo.
+### 6. Home & story pages, and Home sections (optional)
+**Home & story pages:** change the banner photos (one wide, one tall), the words and the gallery photos on the home page, and the words on Our Story (with up to four optional photos). Press Save for each page. The live page can take about a minute to change. "Use original" puts one item back. Give staff the "Home & story pages" permission to let them edit.
+**Home sections:** hide or reorder home sections.
 
 ### 7. Discounts (optional)
 Create codes: percent or flat, minimum order, maximum uses, expiry.
@@ -115,7 +116,7 @@ Add a role, then add staff with a User ID and a password of 10 or more character
 | Role | Tick |
 |---|---|
 | Order desk | Orders, Customers, Messages, Abandoned, Inventory |
-| Catalogue | Products, Inventory, Media, Collections, Tags, Colours, Home sections, Hero slides |
+| Catalogue | Products, Inventory, Media, Collections, Tags, Colours, Home & story pages, Home sections |
 | Marketing | Dashboard, Analytics, Discounts |
 
 Give **Delete orders permanently** to no one unless needed. Set the final domain first: staff logins are tied to it.

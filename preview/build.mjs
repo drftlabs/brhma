@@ -26,14 +26,16 @@ const photos = JSON.parse(execFileSync('python3', ['-I', '-c', `
 import base64, io, json, os, sys
 from PIL import Image
 out = {}
-for f in sorted(os.listdir(sys.argv[1])):
-    if f.endswith('.jpg'):
-        im = Image.open(os.path.join(sys.argv[1], f)).convert('RGB')
-        im = im.resize((900, round(im.height * 900 / im.width)), Image.LANCZOS)
-        b = io.BytesIO(); im.save(b, 'WEBP', quality=72, method=6)
-        out['/products/' + f] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode() + '#/' + f
+for folder, width, quality in (('products', 900, 72), ('banners', 1600, 76)):
+    for f in sorted(os.listdir(os.path.join(sys.argv[1], folder))):
+        if f.endswith('.jpg'):
+            im = Image.open(os.path.join(sys.argv[1], folder, f)).convert('RGB')
+            w = min(width, im.width)
+            im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+            b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, method=6)
+            out['/' + folder + '/' + f] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode() + '#/' + f
 print(json.dumps(out))
-`, at('public/products')], { maxBuffer: 1 << 28 }).toString());
+`, at('public')], { maxBuffer: 1 << 28 }).toString());
 
 const fontDir = at('node_modules/@fontsource/poppins/files');
 const ranges = { latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2122,U+2190-2193,U+2212', 'latin-ext': 'U+0100-02BA,U+20A0-20C0,U+2C60-2C7F', devanagari: 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF' };

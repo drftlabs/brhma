@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { useCallback, useEffect, useState } from 'react';
 import seed from '../lib/seed-products.json';
 import { toPageProduct, pickHomeShots } from '../lib/page-product';
+import { pageContent } from '../lib/page-content';
 import { DEFAULT_SETTINGS } from '../lib/settings-defaults';
 import { DEFAULT_POLICIES, fillPolicy } from '../lib/policies';
 import { publicOrder } from '../lib/public-order';
@@ -20,7 +21,10 @@ import { RouteContext } from './next-navigation';
 
 const photo = (src) => window.__PHOTOS[src] || src;
 const products = seed.map((row, i) => toPageProduct({ ...row, images: row.images.map(photo), extra_images: row.extra_images.map(photo), sizes: Object.fromEntries(Object.keys(row.sizes).map((s) => [s, 10])) }, i));
-const home = { products, blockOrder: ['scale', 'tatva', 'five', 'gallery', 'rail', 'fit', 'closing'], shots: pickHomeShots(products), heroImg: products[0].img, heroTint: products[0].tint, heroGrid: products[0].grid };
+const home = { products, blockOrder: ['scale', 'tatva', 'five', 'gallery', 'rail', 'fit', 'closing'], shots: pickHomeShots(products) };
+const homeText = pageContent('home', {});
+homeText.hero_desktop = photo(homeText.hero_desktop); homeText.hero_phone = photo(homeText.hero_phone);
+const storyText = pageContent('story', {});
 const policies = DEFAULT_POLICIES.map((p) => ({ slug: p.slug, title: p.title, body: fillPolicy(p.body, DEFAULT_SETTINGS.store) }));
 const menu = products.map((p) => ({ slug: p.k, name: p.n, element: p.el }));
 
@@ -41,9 +45,9 @@ function Success() {
 
 function Screen({ path }) {
   const part = path.split('/').filter(Boolean);
-  if (!part.length) return <HomeView data={home} />;
+  if (!part.length) return <HomeView data={home} content={homeText} />;
   if (part[0] === 'products') return <ProductView key={part[1]} products={products} slug={part[1]} />;
-  if (part[0] === 'about') return <AboutView products={products} />;
+  if (part[0] === 'about') return <AboutView products={products} content={storyText} />;
   if (path === '/checkout/success') return <Success />;
   if (part[0] === 'checkout') return <PageShell title="Checkout" className="s-checkpage"><CheckoutForm /></PageShell>;
   if (part[0] === 'track') return <PageShell title="Track your order"><TrackForm /></PageShell>;

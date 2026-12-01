@@ -15,14 +15,14 @@ function sniff(b) {
   return null;
 }
 export const GET = route(async (req) => {
-  await requireAdmin(req, 'media', 'products', 'slides', 'collections');
+  await requireAdmin(req, 'media', 'products', 'content', 'collections');
   const bucket = db().storage.from('media');
-  const { data, error } = await bucket.list('', { limit: 500, sortBy: { column: 'created_at', order: 'desc' } });
+  const { data, error } = await bucket.list('', { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } });
   if (error) throw new Error(error.message);
   return json({ files: data.filter((f) => f.id).map((f) => ({ name: f.name, size: f.metadata?.size, url: bucket.getPublicUrl(f.name).data.publicUrl })) });
 });
 export const POST = route(async (req) => {
-  await requireAdmin(req, 'media');
+  await requireAdmin(req, 'media', 'content');
   if (Number(req.headers.get('content-length')) > MAX + 10000) throw new CheckoutError('Images must be 4 MB or smaller.', 413);
   const file = (await req.formData()).get('file');
   if (!file || typeof file === 'string') throw new CheckoutError('Choose an image.');

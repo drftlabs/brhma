@@ -125,3 +125,33 @@ details>summary{min-height:0}
 .know{min-height:100vh;min-height:100dvh;box-sizing:border-box;padding:34px 0 96px}
 .edition{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 14px;border-radius:99px;background:#141416;color:#F2EFE8;font-size:10px;line-height:1.5;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
 .edition::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* Home banner: the whole photo at full height under the header. Narrower screens trim only the sides. */
+.hback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(28px);transform:scale(1.14);-webkit-mask-image:linear-gradient(180deg,transparent 60px,#000 170px);mask-image:linear-gradient(180deg,transparent 60px,#000 170px)}
+.hshot{position:absolute;top:46px;left:0;right:0;bottom:0;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 10px);mask-image:linear-gradient(180deg,transparent,#000 10px)}
+.himg{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.hhome .cap{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+@media (max-width:760px){.hhome .cap{padding:6px 14px 7px;border-radius:16px}.hhome .cap h1{font-size:16px!important;margin-top:1px!important}.hhome .cap p[lang="hi"]{font-size:12px!important;margin-top:0!important;line-height:1.5!important}}
+/* Optional photos on Our Story */
+.story-photo{margin:0;background:#E9E7E3}
+.story-photo img{display:block;width:100%;height:auto;max-height:100vh;max-height:100dvh;object-fit:cover}
+/* On wide screens the text card sits to the left, clear of the model. */
+@media (min-aspect-ratio:5/4) and (min-width:900px){.hhome .cap{left:28px;right:auto;margin:0;bottom:28px;width:min(430px,30vw);transform:translate(0,var(--cy,0px));text-align:left}.hhome .cap h1{font-size:clamp(19px,1.85vw,28px)!important}}
+@media (min-aspect-ratio:5/4) and (min-width:900px){.hhome .mark{top:24%}.hhome .mark .w2{display:none!important}}
+/* Our Story: opening letters, stacked cards and sideways panels */
+.ov{height:320vh;height:320dvh;position:relative;background:#141416;color:#F2EFE8}
+.wm{display:flex;justify-content:center;font-weight:900;font-size:min(21vw,250px);line-height:1}
+.wm span{display:block;transform:translate3d(0,calc(var(--dy) * (1 - var(--a,0))),0);opacity:calc(.22 + var(--a,0) * .78)}
+.halo{position:absolute;left:50%;top:50%;width:130vmax;height:130vmax;border-radius:50%;transform:translate(-50%,-50%) scale(calc(.25 + var(--p,0)));background:radial-gradient(closest-side,rgba(242,239,232,.15),rgba(242,239,232,0));pointer-events:none}
+.lit{height:300vh;height:300dvh;position:relative}
+.card{position:sticky;top:0;height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:60px 24px 40px;border-radius:26px 26px 0 0;box-shadow:0 -16px 40px rgba(0,0,0,.22)}
+.card .wm2{position:absolute;right:-4vw;bottom:-3vh;font-size:44vw;font-weight:500;line-height:1.4;opacity:.07;white-space:nowrap;pointer-events:none}
+.hz{height:420vh;height:420dvh;position:relative}
+.track{display:flex;width:400%;height:100%;transform:translate3d(calc(var(--p,0) * -75%),0,0)}
+.pnl{flex:0 0 25%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:70px max(26px,calc((100vw - 760px) / 2)) 60px}
+@media (prefers-reduced-motion:reduce){.ov,.lit,.hz{height:auto}.ov .pin,.lit .pin,.hz .pin{position:static;height:auto;min-height:70vh}.track{display:block;width:auto;transform:none}.pnl{min-height:60vh}.card{position:static;height:auto;min-height:70vh}.lit span{opacity:1!important}}
+/* Upright screens: the photo stops just above the text card, so the shoes stay in view. */
+@media (max-aspect-ratio:1/1){.hshot.capped{bottom:calc(74px + env(safe-area-inset-bottom,0px));-webkit-mask-image:linear-gradient(180deg,transparent,#000 4px,#000 calc(100% - 4px),transparent);mask-image:linear-gradient(180deg,transparent,#000 4px,#000 calc(100% - 4px),transparent)}}
+/* Space beside the tall photo is filled from its plain left edge (backdrop only), lined up with the photo. */
+@media (max-aspect-ratio:1/1){.hback{top:46px;bottom:0;left:0;right:auto;width:800%;height:calc(100% - 46px);object-fit:fill;transform:none;filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 40px);mask-image:linear-gradient(180deg,transparent,#000 40px)}
+.mover:has(.hshot.capped) .hback{height:calc(100% - 120px - env(safe-area-inset-bottom,0px));-webkit-mask-image:linear-gradient(180deg,transparent,#000 40px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,transparent,#000 40px,#000 calc(100% - 24px),transparent)}}

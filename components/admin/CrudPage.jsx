@@ -24,7 +24,7 @@ function Field({ f, value, set, lookups }) {
 }
 
 /** One list + editor for every simple section. */
-export default function CrudPage({ table, title, noun, intro, columns, fields, blank = {}, lookups: needed = [], canCreate = true, canDelete = true, nameOf = (r) => r.name || r.code || r.title }) {
+export default function CrudPage({ table, title, noun, intro, columns, fields, blank = {}, lookups: needed = [], canCreate = true, canDelete = true, tools, nameOf = (r) => r.name || r.code || r.title }) {
   const { data, error, loading, reload } = useData('/api/admin/crud/' + table);
   const [lookups, setLookups] = useState({});
   const [edit, setEdit] = useState(null);
@@ -58,7 +58,7 @@ export default function CrudPage({ table, title, noun, intro, columns, fields, b
 
   return (
     <>
-      <Title actions={canCreate && <button type="button" className="s-btn" onClick={() => open(blank)}>Add {noun}</button>}>{title}</Title>
+      <Title actions={<>{tools?.(reload)}{canCreate && <button type="button" className="s-btn" onClick={() => open(blank)}>Add {noun}</button>}</>}>{title}</Title>
       {intro && <p className="s-sub">{intro}</p>}
       {(data?.rows.length || 0) > 8 && <div className="a-filters"><input aria-label="Search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
       <Status loading={loading} error={error} />

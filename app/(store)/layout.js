@@ -1,5 +1,6 @@
 import StoreProvider from '@/components/store/StoreProvider';
 import Analytics from '@/components/store/Analytics';
+import MetaPixel from '@/components/store/MetaPixel';
 import { getPublicSettings } from '@/lib/settings';
 import { getProducts } from '@/lib/catalogue';
 import { getPolicies } from '@/lib/legal';
@@ -15,6 +16,7 @@ export default async function StoreLayout({ children }) {
   return (
     <StoreProvider settings={settings} menu={menu} policies={policies}>
       <Analytics />
+      <MetaPixel />
       {children}
     </StoreProvider>
   );

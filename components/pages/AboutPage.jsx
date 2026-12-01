@@ -3,7 +3,10 @@
 import { Component, Fragment } from 'react';
 import { SiteFooter, MenuExtras } from '@/components/store/FooterLinks';
 import { css } from '@/components/pages/css';
+import { lines } from '@/components/pages/text';
 import './site.css';
+
+const PagePhoto = ({ src, alt }) => (src ? <figure data-tone={"light"} className={"story-photo"}><img src={src} alt={alt} loading={"lazy"} /></figure> : null);
 
 export default class AboutPage extends Component {
 state = { menu: false, note: '' };
@@ -111,6 +114,7 @@ menuLinks: this.props.D.map((x) => ({ href: '/products/' + x.k, label: x.n + ' �
 componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-scroller]')?.dispatchEvent(new Event('scroll'))); }
   render() {
     const v = this.renderVals();
+    const t = this.props.t;
     return (
       <div ref={(n) => { this.el = n; }} style={{ display: 'contents' }}>
       <div data-app={"1"} className={"p-app"} style={{"fontFamily": "'Poppins',sans-serif", "background": "#F2EFE8", "color": "#141416", "fontWeight": "300"}}>
@@ -148,7 +152,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                 <div className={"halo"} aria-hidden={"true"} />
                 <div style={{"position": "absolute", "inset": "0", "display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center", "textAlign": "center", "padding": "0 16px"}}>
                   <p style={{"margin": "0 0 20px", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#B9B6AE"}}>
-                    {"Our story"}
+                    {t.intro_eyebrow}
                   </p>
                   <h1 className={"wm"} aria-label={"BRHMA"} style={{"margin": "0", "transform": "scale(calc(.94 + var(--p,0) * .12))"}}>
                     <span style={{"--dy": "-27vh"}}>
@@ -169,12 +173,10 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                   </h1>
                   <div style={{"opacity": "var(--b,0)", "transform": "translate3d(0,calc((1 - var(--b,0)) * 34px),0)"}}>
                     <p style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(19px,3vw,34px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "24px"}}>
-                      {"One origin."}
-                      <br />
-                      {"Infinite energy."}
+                      {lines(t.intro_title)}
                     </p>
                     <p lang={"hi"} style={{"margin": "10px 0 0", "fontSize": "18px", "lineHeight": "1.7", "color": "#B9B6AE"}}>
-                      {"एक स्रोत। अनंत ऊर्जा।"}
+                      {t.intro_hindi}
                     </p>
                   </div>
                 </div>
@@ -184,220 +186,108 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
               <div className={"pin"} style={{"display": "flex", "flexDirection": "column", "justifyContent": "center", "boxSizing": "border-box", "padding": "60px 24px 30px"}}>
                 <div style={{"maxWidth": "820px", "margin": "0 auto"}}>
                   <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                    {"The name"}
+                    {t.name_eyebrow}
                   </p>
                   <p style={{"margin": "20px 0 0", "fontSize": "clamp(26px,4.6vw,56px)", "fontWeight": "300", "lineHeight": "1.5"}}>
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 0 + 1),1)"}}>
-                      {"Before"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 1 + 1),1)"}}>
-                      {"the"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 2 + 1),1)"}}>
-                      {"outfit,"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 3 + 1),1)"}}>
-                      {"there"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 4 + 1),1)"}}>
-                      {"is"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 5 + 1),1)"}}>
-                      {"an"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 6 + 1),1)"}}>
-                      {"energy."}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 7 + 1),1)"}}>
-                      {"The"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 8 + 1),1)"}}>
-                      {"pull"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 9 + 1),1)"}}>
-                      {"to"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 10 + 1),1)"}}>
-                      {"create,"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 11 + 1),1)"}}>
-                      {"to"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 12 + 1),1)"}}>
-                      {"move,"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 13 + 1),1)"}}>
-                      {"to"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 14 + 1),1)"}}>
-                      {"become"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 15 + 1),1)"}}>
-                      {"someone"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 16 + 1),1)"}}>
-                      {"on"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 17 + 1),1)"}}>
-                      {"your"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 18 + 1),1)"}}>
-                      {"own"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 19 + 1),1)"}}>
-                      {"terms."}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 20 + 1),1)"}}>
-                      {"BRHMA"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 21 + 1),1)"}}>
-                      {"is"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 22 + 1),1)"}}>
-                      {"the"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 23 + 1),1)"}}>
-                      {"name"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 24 + 1),1)"}}>
-                      {"we"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 25 + 1),1)"}}>
-                      {"give"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 26 + 1),1)"}}>
-                      {"that"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 27 + 1),1)"}}>
-                      {"first"}
-                    </span>
-                    {" "}
-                    <span style={{"opacity": "clamp(.13,calc(var(--p,0) * 33 - 28 + 1),1)"}}>
-                      {"spark."}
-                    </span>
+                    {t.name_text.split(/\s+/).filter(Boolean).map((word, n, all) => (
+                      <Fragment key={n}>
+                        <span style={{"opacity": `clamp(.13,calc(var(--p,0) * ${all.length + 4} - ${n} + 1),1)`}}>{word}</span>{" "}
+                      </Fragment>
+                    ))}
                   </p>
                 </div>
               </div>
             </section>
+            <PagePhoto src={t.photo1} alt={t.photo1_alt} />
             <div>
               <div data-tone={"dark"} className={"card"} style={{"background": "#141416", "color": "#F2EFE8"}}>
                 <span className={"wm2"} lang={"hi"} aria-hidden={"true"}>
-                  {"ऊर्जा"}
+                  {t.e1_hindi}
                 </span>
                 <div style={{"position": "relative", "width": "100%", "maxWidth": "820px", "margin": "0 auto"}}>
                   <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#B9B6AE"}}>
-                    {"Our essence · 01"}
+                    {t.e1_eyebrow}
                   </p>
                   <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                    {"Energy first."}
+                    {t.e1_title}
                   </h2>
                   <p lang={"hi"} style={{"margin": "12px 0 0", "fontSize": "24px", "lineHeight": "1.6", "color": "#B9B6AE"}}>
-                    {"ऊर्जा"}
+                    {t.e1_hindi}
                   </p>
                   <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                    {"Everything we make begins with a feeling, not a trend. If an idea does not carry energy, it does not carry our name."}
+                    {lines(t.e1_text)}
                   </p>
                 </div>
               </div>
               <div data-tone={"light"} className={"card"} style={{"background": "#E9E7E3", "color": "#141416"}}>
                 <span className={"wm2"} lang={"hi"} aria-hidden={"true"}>
-                  {"पहचान"}
+                  {t.e2_hindi}
                 </span>
                 <div style={{"position": "relative", "width": "100%", "maxWidth": "820px", "margin": "0 auto"}}>
                   <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                    {"Our essence · 02"}
+                    {t.e2_eyebrow}
                   </p>
                   <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                    {"Self, over uniform."}
+                    {t.e2_title}
                   </h2>
                   <p lang={"hi"} style={{"margin": "12px 0 0", "fontSize": "24px", "lineHeight": "1.6", "color": "#4A4945"}}>
-                    {"पहचान"}
+                    {t.e2_hindi}
                   </p>
                   <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                    {"We do not tell you who to be. We create with a point of view, then leave room for yours. What you make of it is the final detail."}
+                    {lines(t.e2_text)}
                   </p>
                 </div>
               </div>
               <div data-tone={"light"} className={"card"} style={{"background": "#F2EFE8", "color": "#141416"}}>
                 <span className={"wm2"} lang={"hi"} aria-hidden={"true"}>
-                  {"संयम"}
+                  {t.e3_hindi}
                 </span>
                 <div style={{"position": "relative", "width": "100%", "maxWidth": "820px", "margin": "0 auto"}}>
                   <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                    {"Our essence · 03"}
+                    {t.e3_eyebrow}
                   </p>
                   <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                    {"Power, held."}
+                    {t.e3_title}
                   </h2>
                   <p lang={"hi"} style={{"margin": "12px 0 0", "fontSize": "24px", "lineHeight": "1.6", "color": "#4A4945"}}>
-                    {"संयम"}
+                    {t.e3_hindi}
                   </p>
                   <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                    {"Presence does not need to shout. We choose restraint, so that every decision we keep has room to be felt."}
+                    {lines(t.e3_text)}
                   </p>
                 </div>
               </div>
             </div>
+            <PagePhoto src={t.photo2} alt={t.photo2_alt} />
             <section data-tone={"dark"} style={{"overflow": "hidden", "background": "#141416", "color": "#F2EFE8", "padding": "90px 0"}}>
               <div aria-hidden={"true"} className={"slide"} data-mx={"300"} style={{"marginLeft": "-30vw", "whiteSpace": "nowrap", "fontSize": "clamp(54px,12vw,170px)", "fontWeight": "900", "textTransform": "uppercase", "lineHeight": "1.2"}}>
-                {"Meaning · Craft · Identity · Meaning · Craft"}
+                {t.focus_line1}
               </div>
               <div style={{"maxWidth": "820px", "margin": "0 auto", "padding": "46px 24px"}}>
                 <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#B9B6AE"}}>
-                  {"Our focus"}
+                  {t.focus_eyebrow}
                 </p>
                 <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                  {"Fewer things."}
-                  <br />
-                  {"More meaning."}
+                  {lines(t.focus_title)}
                 </h2>
                 <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                  {"We give our attention to one world at a time. One idea, explored completely: its design, its details, its language and the way it reaches you."}
+                  {lines(t.focus_text)}
                 </p>
               </div>
               <div aria-hidden={"true"} className={"slide"} data-mx={"-300"} style={{"marginLeft": "-60vw", "whiteSpace": "nowrap", "fontSize": "clamp(54px,12vw,170px)", "fontWeight": "200", "textTransform": "uppercase", "lineHeight": "1.2"}}>
-                {"Craft · Identity · Meaning · Craft · Identity"}
+                {t.focus_line2}
               </div>
             </section>
             <section data-tone={"light"} style={{"position": "relative", "overflow": "hidden", "background": "#F2EFE8", "padding": "96px 24px"}}>
               <div style={{"maxWidth": "820px", "margin": "0 auto"}}>
                 <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                  {"How we release"}
+                  {t.release_eyebrow}
                 </p>
                 <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                  {"We create"}
-                  <br />
-                  {"in drops."}
+                  {lines(t.release_title)}
                 </h2>
                 <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                  {"A drop is a limited collection built around a single idea. It has its own beginning, its own visual world and its own reason to exist. We would rather give you a chapter worth waiting for than a catalogue that never ends."}
+                  {lines(t.release_text)}
                 </p>
                 <div style={{"marginTop": "46px"}}>
                   <div style={{"display": "flex", "gap": "22px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "24px 0", "overflow": "hidden"}}>
@@ -406,10 +296,10 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                     </span>
                     <span>
                       <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                        {"One idea"}
+                        {t.r1_a}
                       </span>
                       <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
-                        {"Each collection answers to one thought, and nothing is added just to fill a rail."}
+                        {lines(t.r1_b)}
                       </span>
                     </span>
                   </div>
@@ -419,10 +309,10 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                     </span>
                     <span>
                       <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                        {"Limited by design"}
+                        {t.r2_a}
                       </span>
                       <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
-                        {"We keep each collection limited, so it stays focused and distinct."}
+                        {lines(t.r2_b)}
                       </span>
                     </span>
                   </div>
@@ -432,61 +322,62 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                     </span>
                     <span>
                       <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                        {"A new chapter"}
+                        {t.r3_a}
                       </span>
                       <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
-                        {"What comes next gets its own story. The origin stays the same."}
+                        {lines(t.r3_b)}
                       </span>
                     </span>
                   </div>
                 </div>
               </div>
             </section>
+            <PagePhoto src={t.photo3} alt={t.photo3_alt} />
             <section data-prog={"1"} data-tone={"light"} className={"hz"} style={{"background": "#E9E7E3"}}>
               <div className={"pin"}>
                 <div className={"track"}>
                   <div className={"pnl"}>
                     <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                      {"The standard"}
+                      {t.standard_eyebrow}
                     </p>
                     <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                      {"Quality you can feel."}
+                      {lines(t.standard_title)}
                     </h2>
                     <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                      {"A name is only as strong as what you hold in your hands. These are the standards we set for our work."}
+                      {lines(t.standard_text)}
                     </p>
                   </div>
                   <div className={"pnl"}>
                     <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                      {"01 · The cloth"}
+                      {t.p1_eyebrow}
                     </p>
                     <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                      {"It starts with the material."}
+                      {lines(t.p1_title)}
                     </h2>
                     <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                      {"We judge cloth by its weight, its touch, the way it falls and how it holds up to wear and washing. It has to earn its place before design begins to matter."}
+                      {lines(t.p1_text)}
                     </p>
                   </div>
                   <div className={"pnl"}>
                     <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                      {"02 · The making"}
+                      {t.p2_eyebrow}
                     </p>
                     <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                      {"Detail is not decoration."}
+                      {lines(t.p2_title)}
                     </h2>
                     <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                      {"Seams, stitching, trims and finish all get the same attention. What you see from across the room should still hold up in your hands."}
+                      {lines(t.p2_text)}
                     </p>
                   </div>
                   <div className={"pnl"}>
                     <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                      {"03 · The proof"}
+                      {t.p3_eyebrow}
                     </p>
                     <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                      {"Tested before it is trusted."}
+                      {lines(t.p3_title)}
                     </h2>
                     <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                      {"We review samples for fit, feel and finish before approving them. What we say about a material should be something we have confirmed."}
+                      {lines(t.p3_text)}
                     </p>
                   </div>
                 </div>
@@ -497,51 +388,49 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
             </section>
             <section data-tone={"dark"} style={{"position": "relative", "overflow": "hidden", "background": "#141416", "color": "#F2EFE8", "padding": "100px 24px"}}>
               <p aria-hidden={"true"} className={"drift"} data-par={"-200"} lang={"hi"} style={{"position": "absolute", "left": "0", "right": "0", "top": "20%", "margin": "0", "textAlign": "center", "fontSize": "34vw", "fontWeight": "900", "lineHeight": "1.5", "opacity": ".06", "pointerEvents": "none"}}>
-                {"छवि"}
+                {t.image_ghost}
               </p>
               <div style={{"position": "relative", "maxWidth": "820px", "margin": "0 auto"}}>
                 <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#B9B6AE"}}>
-                  {"Our image"}
+                  {t.image_eyebrow}
                 </p>
                 <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                  {"Quiet confidence,"}
-                  <br />
-                  {"seen clearly."}
+                  {lines(t.image_title)}
                 </h2>
                 <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                  {"How we appear is part of what we make. We want every frame, word and package to feel like it comes from one place."}
+                  {lines(t.image_text)}
                 </p>
                 <div style={{"marginTop": "40px"}}>
                   <div style={{"borderTop": "1px solid rgba(242,239,232,.2)", "padding": "22px 0"}}>
                     <p style={{"margin": "0", "fontSize": "clamp(21px,3vw,32px)", "fontWeight": "200", "textTransform": "uppercase", "letterSpacing": ".05em"}}>
-                      {"Space to breathe"}
+                      {t.i1_a}
                     </p>
                     <p style={{"margin": "8px 0 0", "fontSize": "15px", "lineHeight": "1.8", "color": "#B9B6AE"}}>
-                      {"Open frames, calm layouts and nothing competing for attention."}
+                      {lines(t.i1_b)}
                     </p>
                   </div>
                   <div style={{"borderTop": "1px solid rgba(242,239,232,.2)", "padding": "22px 0"}}>
                     <p style={{"margin": "0", "fontSize": "clamp(21px,3vw,32px)", "fontWeight": "200", "textTransform": "uppercase", "letterSpacing": ".05em"}}>
-                      {"Real presence"}
+                      {t.i2_a}
                     </p>
                     <p style={{"margin": "8px 0 0", "fontSize": "15px", "lineHeight": "1.8", "color": "#B9B6AE"}}>
-                      {"People with their own character, photographed with confidence rather than performance."}
+                      {lines(t.i2_b)}
                     </p>
                   </div>
                   <div style={{"borderTop": "1px solid rgba(242,239,232,.2)", "padding": "22px 0"}}>
                     <p style={{"margin": "0", "fontSize": "clamp(21px,3vw,32px)", "fontWeight": "200", "textTransform": "uppercase", "letterSpacing": ".05em"}}>
-                      {"One voice, two languages"}
+                      {t.i3_a}
                     </p>
                     <p style={{"margin": "8px 0 0", "fontSize": "15px", "lineHeight": "1.8", "color": "#B9B6AE"}}>
-                      {"English leads. Hindi answers with feeling, written to be felt and not translated word for word."}
+                      {lines(t.i3_b)}
                     </p>
                   </div>
                   <div style={{"borderTop": "1px solid rgba(242,239,232,.2)", "padding": "22px 0"}}>
                     <p style={{"margin": "0", "fontSize": "clamp(21px,3vw,32px)", "fontWeight": "200", "textTransform": "uppercase", "letterSpacing": ".05em"}}>
-                      {"The name, kept clean"}
+                      {t.i4_a}
                     </p>
                     <p style={{"margin": "8px 0 0", "fontSize": "15px", "lineHeight": "1.8", "color": "#B9B6AE"}}>
-                      {"BRHMA stands as a word. No extra symbol is needed."}
+                      {lines(t.i4_b)}
                     </p>
                   </div>
                 </div>
@@ -550,61 +439,58 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
             <section data-tone={"light"} style={{"background": "#F2EFE8", "padding": "100px 24px", "overflow": "hidden"}}>
               <div style={{"maxWidth": "820px", "margin": "0 auto"}}>
                 <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                  {"Where we stand"}
+                  {t.stand_eyebrow}
                 </p>
                 <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
-                  {"Rooted in India."}
-                  <br />
-                  {"Defined by you."}
+                  {lines(t.stand_title)}
                 </h2>
                 <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
-                  {"We are building a premium Indian name with a luxury mindset: an idea with depth, design with discipline, and a voice that belongs to a new generation."}
+                  {lines(t.stand_text)}
                 </p>
                 <div style={{"marginTop": "44px"}}>
                   <div className={"drift"} data-par={"10"} style={{"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "16px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0"}}>
                     <span style={{"fontSize": "clamp(18px,3vw,30px)", "fontWeight": "500", "lineHeight": "1.4"}}>
-                      {"Meaning"}
+                      {t.s1_a}
                     </span>
                     <span style={{"fontSize": "clamp(15px,2vw,19px)", "lineHeight": "1.5", "color": "#4A4945"}}>
-                      {"over noise"}
+                      {t.s1_b}
                     </span>
                   </div>
                   <div className={"drift"} data-par={"16"} style={{"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "16px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0"}}>
                     <span style={{"fontSize": "clamp(18px,3vw,30px)", "fontWeight": "500", "lineHeight": "1.4"}}>
-                      {"Point of view"}
+                      {t.s2_a}
                     </span>
                     <span style={{"fontSize": "clamp(15px,2vw,19px)", "lineHeight": "1.5", "color": "#4A4945"}}>
-                      {"over passing trends"}
+                      {t.s2_b}
                     </span>
                   </div>
                   <div className={"drift"} data-par={"22"} style={{"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "16px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0"}}>
                     <span style={{"fontSize": "clamp(18px,3vw,30px)", "fontWeight": "500", "lineHeight": "1.4"}}>
-                      {"Focused drops"}
+                      {t.s3_a}
                     </span>
                     <span style={{"fontSize": "clamp(15px,2vw,19px)", "lineHeight": "1.5", "color": "#4A4945"}}>
-                      {"over endless choice"}
+                      {t.s3_b}
                     </span>
                   </div>
                   <div className={"drift"} data-par={"28"} style={{"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "16px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0"}}>
                     <span style={{"fontSize": "clamp(18px,3vw,30px)", "fontWeight": "500", "lineHeight": "1.4"}}>
-                      {"Self-expression"}
+                      {t.s4_a}
                     </span>
                     <span style={{"fontSize": "clamp(15px,2vw,19px)", "lineHeight": "1.5", "color": "#4A4945"}}>
-                      {"over fitting in"}
+                      {t.s4_b}
                     </span>
                   </div>
                 </div>
               </div>
             </section>
+            <PagePhoto src={t.photo4} alt={t.photo4_alt} />
             <section data-prog={"1"} data-tone={"dark"} className={"lit"} style={{"height": "220dvh", "background": "#141416", "color": "#F2EFE8"}}>
               <div className={"pin"} style={{"display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center", "textAlign": "center", "padding": "0 20px", "boxSizing": "border-box"}}>
                 <p style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(40px,9vw,128px)", "lineHeight": "1.18", "letterSpacing": ".04em", "transform": "scale(calc(.72 + var(--p,0) * .28))"}}>
-                  {"My energy,"}
-                  <br />
-                  {"my rule."}
+                  {lines(t.end_title)}
                 </p>
                 <p style={{"margin": "42px 0 0", "fontWeight": "900", "fontSize": "22px", "letterSpacing": ".34em", "paddingLeft": ".34em"}}>
-                  {"BRHMA"}
+                  {t.end_sign}
                 </p>
               </div>
             </section>

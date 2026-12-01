@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './StoreProvider';
 import OtpModal from './OtpModal';
 import { api, load, navigate, save, sessionId, toCartPayload, track } from './client';
+import { pixel } from './pixel';
+import { lineData } from '@/lib/meta-pixel';
 import { rupees } from '@/lib/format';
 import { isEmail, isPhone, isPin, normalisePhone, validateCustomer } from '@/lib/validate';
 
@@ -48,6 +50,14 @@ export default function CheckoutForm() {
   const lastPin = useRef('');
 
   useEffect(() => { const saved = load('brhma_customer', null); if (saved) { setForm({ ...EMPTY, ...saved }); lastPin.current = saved.pincode || ''; } track('checkout'); }, []);
+
+  // Once per time the checkout is opened, when the bag has loaded.
+  const startedPixel = useRef(false);
+  useEffect(() => {
+    if (!ready || !cart.length || startedPixel.current) return;
+    startedPixel.current = true;
+    pixel('InitiateCheckout', lineData(cart.map((l) => ({ id: l.slug, price: l.price, qty: l.qty }))));
+  }, [ready, cart]);
 
   // Server prices the bag whenever it or the code changes.
   const bagKey = JSON.stringify(toCartPayload(cart));
@@ -115,6 +125,7 @@ export default function CheckoutForm() {
       setNotice(r.data.error);
       return;
     }
+    pixel('AddPaymentInfo', lineData(cart.map((l) => ({ id: l.slug, price: l.price, qty: l.qty }))));
     if (r.data.done) { finish(r.data.redirect); return; }
     if (!(await loadRazorpay())) { setBusy(false); setNotice('The payment window could not load. Check your connection and try again.'); return; }
     const pay = new window.Razorpay({

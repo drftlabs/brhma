@@ -9,12 +9,35 @@ function Form({ section, initial, children, title }) {
   const [v, setV] = useState(initial);
   const [message, setMessage] = useState('');
   useEffect(() => setV(initial), [initial]);
-  const save = async (e) => { e.preventDefault(); setMessage('Saving…'); const r = await api('/api/admin/settings', { key: section, value: v }, 'PUT'); setMessage(r.ok ? 'Saved.' : r.data.error); if (r.ok) setV(r.data.value); };
+  const save = async (e) => { e.preventDefault(); setMessage('Saving…'); const { meta_pixel_id: _pixel, ...rest } = v; // the Pixel has its own card
+    const r = await api('/api/admin/settings', { key: section, value: section === 'store' ? rest : v }, 'PUT'); setMessage(r.ok ? 'Saved.' : r.data.error); if (r.ok) setV(r.data.value); };
   return (
     <form className="s-form a-card" onSubmit={save}>
       <h2>{title}</h2>
       {children(v, (k, x) => setV({ ...v, [k]: x }))}
       <button type="submit" className="s-btn">Save</button> <span role="status">{message}</span>
+    </form>
+  );
+}
+
+/** Only this one value is sent, so it cannot overwrite business details saved elsewhere. */
+function PixelCard({ initial }) {
+  const [id, setId] = useState(initial || '');
+  const [saved, setSaved] = useState(initial || '');
+  const [message, setMessage] = useState('');
+  const save = async (e) => {
+    e.preventDefault(); setMessage('Saving…');
+    const r = await api('/api/admin/settings', { key: 'store', value: { meta_pixel_id: id } }, 'PUT');
+    if (!r.ok) { setMessage(r.data.error); return; }
+    setId(r.data.value.meta_pixel_id || ''); setSaved(r.data.value.meta_pixel_id || '');
+    setMessage(r.data.value.meta_pixel_id ? 'Saved. The shop starts using it within about a minute.' : 'Saved. The Pixel is off.');
+  };
+  return (
+    <form className="s-form a-card" onSubmit={save}>
+      <h2>Meta Pixel (Facebook and Instagram ads)</h2>
+      <Input label="Pixel ID" help="Meta Events Manager > your Pixel > Settings. Only the number, for example 123456789012345. Leave empty to turn the Pixel off." inputMode="numeric" autoComplete="off" maxLength={20} value={id} onChange={(e) => setId(e.target.value.replace(/\s/g, ''))} />
+      <p className="s-sub">Reports to Meta: PageView, ViewContent, AddToCart, AddToWishlist, InitiateCheckout, AddPaymentInfo, Contact and Purchase. Product ids are the product web names (for example <b>orbit</b>), so use the same in a Meta catalogue. Purchase is sent once per confirmed order, including cash on delivery orders, with the order total in INR. No names, emails or phone numbers are sent.</p>
+      <button type="submit" className="s-btn" disabled={id === saved}>Save</button> <span role="status">{message}</span>
     </form>
   );
 }
@@ -42,6 +65,7 @@ export default function Settings() {
               </>
             )}
           </Form>
+          <PixelCard initial={data.store.meta_pixel_id} />
           <Form section="store" title="Business details" initial={data.store}>
             {(v, set) => (
               <>

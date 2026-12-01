@@ -79,5 +79,59 @@ begin
   delete from messages where email = 'test@example.com';
 end $$;
 reset role;
+-- Admin tools (007): bulk stock never overwrites a number that has changed, and totals are right.
+set local role service_role;
+do $$
+declare v_id uuid := (select id from products where slug = 'tide'); r jsonb; t jsonb;
+begin
+  update products set sizes = '{"30":4,"32":1}' where id = v_id;
+  r := bulk_set_stock(jsonb_build_array(
+    jsonb_build_object('id', v_id, 'size', '30', 'expected', 4, 'value', 10),
+    jsonb_build_object('id', v_id, 'size', '32', 'expected', 5, 'value', 9),
+    jsonb_build_object('id', v_id, 'size', '40', 'expected', null, 'value', 2),
+    jsonb_build_object('id', gen_random_uuid(), 'size', '30', 'expected', null, 'value', 2),
+    jsonb_build_object('id', v_id, 'size', '30', 'expected', 10, 'value', -1)));
+  assert (r->>'applied')::int = 2, 'two changes applied: ' || r::text;
+  assert jsonb_array_length(r->'skipped') = 3, 'stale, unknown and negative changes skipped';
+  assert r->'skipped'->0->>'now' = '1', 'the live number is reported';
+  assert (select sizes = '{"30":10,"32":1,"40":2}'::jsonb from products where id = v_id), 'only checked changes saved';
+
+  delete from site_events;
+  -- 1 June 2020, India time: A visits at 10:00, adds to bag, reaches checkout twice an hour apart.
+  insert into site_events (session_id, visitor_id, type, referrer, utm_source, device, duration, created_at) values
+    ('A','va','view','https://www.instagram.com/x',null,'mobile',null,'2020-06-01 10:00+05:30'),
+    ('A','va','view',null,null,'mobile',40,'2020-06-01 10:01+05:30'),
+    ('A','va','cart',null,null,'mobile',null,'2020-06-01 10:02+05:30'),
+    ('A','va','checkout',null,null,'mobile',null,'2020-06-01 10:03+05:30'),
+    ('A','va','checkout',null,null,'mobile',null,'2020-06-01 11:03+05:30'),
+  -- B visits at 23:30 and refreshes checkout at once: not a re-checkout.
+    ('B','vb','view','',null,'desktop',null,'2020-06-01 23:30+05:30'),
+    ('B','vb','checkout',null,null,'desktop',null,'2020-06-01 23:31+05:30'),
+    ('B','vb','checkout',null,null,'desktop',null,'2020-06-01 23:31:30+05:30'),
+  -- C visits just after midnight, so on 2 June.
+    ('C','vc','view',null,'insta','mobile',null,'2020-06-02 00:10+05:30');
+  t := dashboard_traffic('2020-06-01 00:00+05:30', '2020-06-03 00:00+05:30', 'day');
+  assert t->>'visits' = '3' and t->>'visitors' = '3' and t->>'views' = '3', t::text;
+  assert t->>'carts' = '1' and t->>'checkouts' = '2' and t->>'recheckouts' = '1', t::text;
+  assert (t->>'seconds')::numeric between 13 and 14, 'time per visit';
+  assert t->'buckets'->0->>'k' = '2020-06-01T00:00' and t->'buckets'->0->>'visits' = '2' and t->'buckets'->1->>'visits' = '1', 'India days: ' || (t->'buckets')::text;
+  assert (select count(*) from jsonb_array_elements(t->'sources') x where x->>'name' in ('instagram.com','insta','Direct') and x->>'visits' = '1') = 3, (t->'sources')::text;
+  t := dashboard_traffic('2020-06-01 00:00+05:30', '2020-06-03 00:00+05:30', 'hour', 22, 1);
+  assert t->>'visits' = '2', 'hours wrap past midnight';
+  t := dashboard_traffic('2020-06-01 00:00+05:30', '2020-06-03 00:00+05:30', 'week', 0, 23, array[2]);
+  assert t->>'visits' = '1' and t->'buckets'->0->>'k' = '2020-06-01T00:00', 'Tuesday only, week starts Monday';
+  t := dashboard_traffic('2019-01-01', '2019-01-02', 'day');
+  assert t->>'visits' = '0' and t->'buckets' = '[]'::jsonb and t->'sources' = '[]'::jsonb, 'empty period';
+end $$;
+reset role;
+set local role anon;
+do $$ declare ok boolean := false; begin
+  begin perform dashboard_traffic(now() - interval '1 day', now(), 'day'); exception when insufficient_privilege then ok := true; end;
+  assert ok, 'browser cannot read traffic totals';
+  ok := false;
+  begin perform bulk_set_stock('[]'::jsonb); exception when insufficient_privilege then ok := true; end;
+  assert ok, 'browser cannot change stock in bulk';
+end $$;
+reset role;
 rollback;
 \echo ALL DATABASE CHECKS PASSED

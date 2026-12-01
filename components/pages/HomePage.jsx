@@ -3,8 +3,14 @@
 import { Component, Fragment } from 'react';
 import { SiteFooter, MenuExtras } from '@/components/store/FooterLinks';
 import { css } from '@/components/pages/css';
+import { lines } from '@/components/pages/text';
 import { lumAt } from '@/components/pages/lum';
+import { PLAIN_GRID } from '@/lib/page-product';
 import './site.css';
+
+// A moving line: the words, spaced wide around each dot, written twice so the band stays full.
+const GAP = '\u00a0 \u00b7 \u00a0';
+const loop = (value) => (String(value || '').split('\u00b7').map((w) => w.trim()).filter(Boolean).join(GAP) + GAP).repeat(2);
 
 export default class HomePage extends Component {
 state = { i: 0, dj: 0, menu: false, note: '' };
@@ -130,14 +136,13 @@ renderVals() {
 const D = this.props.D;
 const { i } = this.state; const d = D[i];
 const K = {};
-const G = { hero: this.props.heroGrid };
+const G = { hero: PLAIN_GRID };
 const ease = 'cubic-bezier(.22,.7,.2,1)'; const fade = 'linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)';
 const PAGES = D.map((x) => '/products/' + x.k);
 return {
 ...this.menuVals(), bag: this.props.cartCount,
 showBag: () => this.props.actions.openBag(),
 price: d.priceText, fiveH: D.length * 100 + 'vh',
-heroImg: this.props.heroImg, heroTint: this.props.heroTint, heroAlt: 'BRHMA Drop 01 worn by a model',
 menuLinks: D.map((x) => ({ href: '/products/' + x.k, label: x.n + ' · ' + x.el })),
 railItems: D.map((x) => ({ href: '/products/' + x.k, tint: x.tint, img: x.img, alt: x.n + ' cargo joggers', n: x.n, price: x.priceText, sub: x.el + '. ' + x.line })),
 shots: this.props.shots,
@@ -155,36 +160,47 @@ componentWillUnmount() { (this.timers || []).forEach(clearTimeout); }
 componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-scroller]')?.dispatchEvent(new Event('scroll'))); }
   render() {
     const v = this.renderVals();
+    const t = this.props.t;
     const S = {
       hero: (
-        <section data-stage={"hero"} className={"hero hhome"} style={css(`background:${v.heroTint}`)}>
+        <section data-stage={"hero"} className={"hero hhome"} style={css(`background:${t.hero_tint}`)}>
           <div className={"pin"}>
             <div className={"mover"}>
-              <div className={"shot"}>
-                <div className={"frame"}>
-                  <img data-lum={"1"} src={v.heroImg} alt={v.heroAlt} />
+              {/* A soft copy fills any space beside or above the photo, so the whole person stays in view. */}
+              <picture>
+                {t.hero_phone && <source media={"(max-aspect-ratio: 1/1)"} srcSet={t.hero_phone} />}
+                <img className={"hback"} src={t.hero_desktop} alt={""} aria-hidden={"true"} />
+              </picture>
+              <div className={t.hero_caption ? "hshot capped" : "hshot"}>
+                <picture>
+                  {t.hero_phone && <source media={"(max-aspect-ratio: 1/1)"} srcSet={t.hero_phone} />}
+                  <img data-lum={"1"} className={"himg"} src={t.hero_desktop} alt={t.hero_alt} fetchPriority={"high"} />
+                </picture>
+              </div>
+              {t.hero_mark && (
+                <div className={"mark"} aria-hidden={"true"}>
+                  <span className={"w1"} style={{"display": "block", "whiteSpace": "nowrap", "textTransform": "uppercase", "fontWeight": "900", "fontSize": "min(25vw,300px)", "lineHeight": "1", "letterSpacing": "-.02em"}}>
+                    {t.hero_mark_en}
+                  </span>
+                  <span lang={"hi"} className={"w2"} style={{"display": "block", "fontSize": "min(10vw,100px)", "fontWeight": "500", "lineHeight": "1.5"}}>
+                    {t.hero_mark_hi}
+                  </span>
                 </div>
-              </div>
-              <div className={"mark"} aria-hidden={"true"}>
-                <span className={"w1"} style={{"display": "block", "whiteSpace": "nowrap", "textTransform": "uppercase", "fontWeight": "900", "fontSize": "min(25vw,300px)", "lineHeight": "1", "letterSpacing": "-.02em"}}>
-                  {"BRHMA"}
-                </span>
-                <span lang={"hi"} className={"w2"} style={{"display": "block", "fontSize": "min(10vw,100px)", "fontWeight": "500", "lineHeight": "1.5"}}>
-                  {"ब्रह्मा"}
-                </span>
-              </div>
+              )}
             </div>
+            {t.hero_caption && (
             <div className={"cap"}>
               <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                {"Drop 01: Elements"}
+                {t.hero_eyebrow}
               </p>
               <h1 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(19px,2.8vw,32px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "4px"}}>
-                {"Five elements. One you."}
+                {t.hero_title}
               </h1>
               <p lang={"hi"} style={{"margin": "2px 0 0", "fontSize": "15px", "lineHeight": "1.6", "color": "#4A4945"}}>
-                {"पाँच तत्व। एक आप।"}
+                {t.hero_hindi}
               </p>
             </div>
+            )}
           </div>
         </section>
       ),
@@ -192,37 +208,35 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
         <section data-scale={"1"} data-tone={"dark"} className={"scale over"}>
           <div className={"pin"}>
             <span className={"ghost"} lang={"hi"} aria-hidden={"true"}>
-              {"तत्व"}
+              {t.scale_ghost}
             </span>
             <div className={"layer l0"}>
               <div className={"up0"}>
                 <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,7.4vw,108px)", "lineHeight": "1.18", "letterSpacing": ".04em"}}>
-                  {"One origin."}
-                  <br />
-                  {"Infinite energy."}
+                  {lines(t.scale_title)}
                 </h2>
                 <p lang={"hi"} style={{"margin": "22px 0 0", "fontSize": "clamp(21px,3.4vw,44px)", "lineHeight": "1.6", "color": "#B9B6AE"}}>
-                  {"एक स्रोत। अनंत ऊर्जा।"}
+                  {t.scale_title_hi}
                 </p>
               </div>
             </div>
             <div className={"layer l1"}>
               <div className={"up1"}>
                 <h2 style={{"margin": "0", "fontWeight": "900", "textTransform": "uppercase", "fontSize": "clamp(60px,15vw,220px)", "lineHeight": "1.05", "letterSpacing": "-.01em"}}>
-                  {"Drop 01"}
+                  {t.scale_drop}
                 </h2>
                 <p style={{"margin": "14px 0 0", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#B9B6AE"}}>
-                  {"Elements"}
+                  {t.scale_drop_sub}
                 </p>
               </div>
             </div>
             <div className={"layer l2"}>
               <div className={"up2"}>
                 <p lang={"hi"} style={{"margin": "0", "fontWeight": "500", "fontSize": "clamp(62px,15vw,220px)", "lineHeight": "1.5"}}>
-                  {"पंच तत्व"}
+                  {t.scale_hi}
                 </p>
                 <p style={{"margin": "6px 0 0", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#B9B6AE"}}>
-                  {"Space · Air · Fire · Water · Earth"}
+                  {t.scale_list}
                 </p>
               </div>
             </div>
@@ -230,12 +244,12 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
         </section>
       ),
       tatva: (
-        <div data-tone={"light"} aria-label={"Panch Tatva: Akash, Vayu, Agni, Jal, Prithvi"} style={{"overflow": "hidden", "background": "#E9E7E3", "color": "#141416", "padding": "22px 0"}}>
+        <div data-tone={"light"} aria-label={t.tatva_en} style={{"overflow": "hidden", "background": "#E9E7E3", "color": "#141416", "padding": "22px 0"}}>
           <div aria-hidden={"true"} className={"slide"} data-mx={"420"} style={{"marginLeft": "-25vw", "fontSize": "clamp(34px,6vw,84px)", "fontWeight": "200", "textTransform": "uppercase", "letterSpacing": ".06em", "lineHeight": "1.35"}}>
-            {"Akash  ·  Vayu  ·  Agni  ·  Jal  ·  Prithvi  ·  Akash  ·  Vayu  ·  Agni  ·  Jal  ·  Prithvi  ·  "}
+            {loop(t.tatva_en)}
           </div>
           <div aria-hidden={"true"} lang={"hi"} className={"slide"} data-mx={"-420"} style={{"marginLeft": "-55vw", "fontSize": "clamp(54px,10vw,140px)", "fontWeight": "200", "lineHeight": "1.5"}}>
-            {"आकाश  ·  वायु  ·  अग्नि  ·  जल  ·  पृथ्वी  ·  आकाश  ·  वायु  ·  अग्नि  ·  जल  ·  पृथ्वी  ·  "}
+            {loop(t.tatva_hi)}
           </div>
         </div>
       ),
@@ -260,7 +274,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
               </p>
               <div style={{"display": "flex", "flexWrap": "wrap", "alignItems": "center", "gap": "10px 20px", "marginTop": "16px"}}>
                 <a href={v.cur?.href} style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "52px", "padding": "0 34px", "borderRadius": "99px", "background": "#141416", "color": "#F2EFE8", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                  {"Discover"}
+                  {t.five_button}
                 </a>
                 <span style={{"fontSize": "15px"}}>
                   {v.price}
@@ -303,7 +317,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
         <section data-sec={"rail"} data-tone={"light"} style={{"boxSizing": "border-box", "padding": "48px 0 40px", "background": "#E9E7E3"}}>
           <div style={{"display": "flex", "flexWrap": "wrap", "justifyContent": "space-between", "alignItems": "flex-end", "gap": "8px", "padding": "0 18px 18px"}}>
             <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(24px,3.4vw,44px)", "lineHeight": "1.18", "letterSpacing": ".04em"}}>
-              {"Find your element."}
+              {t.rail_title}
             </h2>
             <div style={{"display": "flex", "gap": "24px"}}>
               <button type={"button"} onClick={v.prev} style={{"minHeight": "44px", "padding": "0", "background": "none", "border": "0", "color": "inherit", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
@@ -341,32 +355,30 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
       fit: (
         <section data-tone={"light"} style={{"padding": "56px 18px", "maxWidth": "1040px", "margin": "0 auto"}}>
           <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(24px,3.4vw,44px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginBottom": "24px"}}>
-            {"One fit."}
-            <br />
-            {"Five characters."}
+            {lines(t.fit_title)}
           </h2>
           <div style={{"display": "flex", "flexWrap": "wrap", "gap": "4px 40px", "padding": "20px 0", "borderTop": "1px solid #CFCBC2"}}>
             <h3 style={{"margin": "0", "flex": "0 0 200px", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "lineHeight": "2"}}>
-              {"The fit"}
+              {t.fit1_label}
             </h3>
             <p style={{"margin": "0", "flex": "1 1 280px", "fontSize": "16px", "lineHeight": "1.75"}}>
-              {"Roomy through the hip, with two front pleats, then tapered to a ribbed cuff."}
+              {lines(t.fit1_text)}
             </p>
           </div>
           <div style={{"display": "flex", "flexWrap": "wrap", "gap": "4px 40px", "padding": "20px 0", "borderTop": "1px solid #CFCBC2"}}>
             <h3 style={{"margin": "0", "flex": "0 0 200px", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "lineHeight": "2"}}>
-              {"The pockets"}
+              {t.fit2_label}
             </h3>
             <p style={{"margin": "0", "flex": "1 1 280px", "fontSize": "16px", "lineHeight": "1.75"}}>
-              {"Four cargo pockets, with the element colour on one side."}
+              {lines(t.fit2_text)}
             </p>
           </div>
           <div style={{"display": "flex", "flexWrap": "wrap", "gap": "4px 40px", "padding": "20px 0", "borderTop": "1px solid #CFCBC2"}}>
             <h3 style={{"margin": "0", "flex": "0 0 200px", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "lineHeight": "2"}}>
-              {"The cloth"}
+              {t.fit3_label}
             </h3>
             <p style={{"margin": "0", "flex": "1 1 280px", "fontSize": "16px", "lineHeight": "1.75"}}>
-              {"Planned: 14 oz cotton duck canvas, about 470 GSM, garment washed."}
+              {lines(t.fit3_text)}
             </p>
           </div>
         </section>
@@ -375,12 +387,12 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
         <section data-tone={"light"} style={{"background": "#E9E7E3", "padding": "76px 18px", "textAlign": "center", "overflow": "hidden"}}>
           <div className={"drift"} data-par={"60"}>
             <p style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(28px,5.6vw,76px)", "lineHeight": "1.18", "letterSpacing": ".04em"}}>
-              {"My energy, my rule."}
+              {t.closing_title}
             </p>
           </div>
           <div style={{"marginTop": "28px"}}>
             <a href={v.cur?.first} style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "52px", "padding": "0 34px", "borderRadius": "99px", "background": "#141416", "color": "#F2EFE8", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-              {"Shop Drop 01"}
+              {t.closing_button}
             </a>
           </div>
         </section>

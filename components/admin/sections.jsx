@@ -1,5 +1,7 @@
 'use client';
+import { useState } from 'react';
 // Settings for each simple admin section.
+import BulkProducts from './BulkProducts';
 import CrudPage from './CrudPage';
 import { Badge } from './ui';
 import { SizesField, StoryField } from './ProductFields';
@@ -12,10 +14,14 @@ const SLUG = { k: 'slug', label: 'Web address name', type: 'text', help: 'Leave 
 const ACTIVE = { k: 'active', label: 'Visible in the shop', type: 'bool' };
 const SORT = { k: 'sort_order', label: 'Order (small numbers come first)', type: 'int' };
 
+function BulkButton({ reload }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" className="s-btn s-ghost" onClick={() => setOpen(true)}>Bulk upload / edit</button>{open && <BulkProducts onClose={() => setOpen(false)} onDone={reload} />}</>;
+}
 export const Products = () => (
-  <CrudPage table="products" title="Products" noun="product" lookups={['collections', 'tags', 'colors']}
+  <CrudPage table="products" tools={(reload) => <BulkButton reload={reload} />} title="Products" noun="product" lookups={['collections', 'tags', 'colors']}
     intro="Change stock and add sizes in Inventory. To stop selling a product, untick Visible. That is safer than deleting it."
-    blank={{ name: '', price: 3100, images: [], extra_images: [], sizes: { 30: 0, 32: 0, 34: 0, 36: 0 }, colors: [], tags: [], collection_ids: [], details: [], active: false, featured: false, low_stock: 3, sort_order: 10, content: {} }}
+    blank={{ name: '', price: 3100, images: [], extra_images: [], sizes: { 30: 0, 32: 0, 34: 0, 36: 0, 38: 0 }, colors: [], tags: [], collection_ids: [], details: [], active: false, featured: false, low_stock: 3, sort_order: 10, content: {} }}
     columns={[
       { k: 'name', label: 'Product', render: (r) => <span className="a-prod">{r.images?.[0] && <img src={r.images[0]} alt="" />}{r.name}</span> },
       { k: 'price', label: 'Price', render: (r) => rupees(r.price) },
@@ -52,9 +58,6 @@ export const Tags = () => <CrudPage table="tags" title="Tags" noun="tag" blank={
 export const Colors = () => <CrudPage table="colors" title="Colours" noun="colour" blank={{ name: '', hex: '#141416' }}
   columns={[{ k: 'name', label: 'Colour', render: (r) => <><i className="a-dot" style={{ background: r.hex }} />{r.name}</> }, { k: 'hex', label: 'Code' }]}
   fields={[NAME, SLUG, { k: 'hex', label: 'Colour', type: 'colour' }]} />;
-export const Slides = () => <CrudPage table="slides" title="Hero slides" noun="slide" intro="The designed home page has one hero photo: the first visible slide replaces it. Use a 4:5 photo of one person, front view. With no slide, the first product’s main photo is used." blank={{ title: '', active: true, sort_order: 1 }}
-  columns={[{ k: 'image_desktop', label: 'Image', render: (r) => (r.image_desktop || r.image_mobile ? <img className="a-thumb" src={r.image_desktop || r.image_mobile} alt="" /> : 'None') }, { k: 'title', label: 'Name' }, { k: 'active', label: 'Visible', render: (r) => yes(r.active) }, { k: 'sort_order', label: 'Order' }]}
-  fields={[{ k: 'title', label: 'Name (for your reference)', type: 'text' }, { k: 'image_desktop', label: 'Hero image', type: 'image' }, { k: 'image_mobile', label: 'Phone image (used only if the hero image is empty)', type: 'image' }, { k: 'subtitle', label: 'Subtitle (stored, not shown by this design)', type: 'text' }, { k: 'link', label: 'Link (stored, not shown by this design)', type: 'text' }, ACTIVE, SORT]} />;
 export const Blocks = () => <CrudPage table="blocks" title="Home sections" noun="section" canCreate={false} canDelete={false} intro="Hide a section or change its order number. The hero stays first and the footer last." nameOf={(r) => r.label}
   columns={[{ k: 'sort_order', label: 'Order' }, { k: 'label', label: 'Section' }, { k: 'visible', label: 'Visible', render: (r) => yes(r.visible) }]}
   fields={[{ k: 'visible', label: 'Show on the home page', type: 'bool' }, SORT]} />;

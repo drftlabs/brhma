@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useData, Status, Title, Table, Badge } from './ui';
+import { useData, Status, Title, Table, Badge, downloadFile } from './ui';
 import { rupees, when } from '@/lib/format';
 
 const FILTERS = ['', 'paid', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded', 'pending_payment', 'all'];
@@ -12,16 +12,36 @@ export default function Orders() {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   useEffect(() => { const t = setTimeout(() => { setQ(text); setPage(0); }, 350); return () => clearTimeout(t); }, [text]);
-  const { data, error, loading } = useData(`/api/admin/orders?status=${status}&q=${encodeURIComponent(q)}&page=${page}`);
+  const [method, setMethod] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState('');
+  const filters = new URLSearchParams({ status, q, method, from, to }).toString();
+  const { data, error, loading } = useData(`/api/admin/orders?${filters}&page=${page}`);
+  const filter = (set) => (e) => { set(e.target.value); setPage(0); setNote(''); };
+  const exportCsv = async (layout) => { setBusy(layout); setNote(''); setNote(await downloadFile(`/api/admin/orders/export?${filters}&layout=${layout}`)); setBusy(''); };
   return (
     <>
       <Title>Orders</Title>
       <div className="a-filters">
         <input aria-label="Search orders" placeholder="Search order, name, email or phone" value={text} onChange={(e) => setText(e.target.value)} />
-        <select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
+        <select aria-label="Status" value={status} onChange={filter(setStatus)}>
           {FILTERS.map((f) => <option key={f} value={f}>{f === '' ? 'Confirmed orders' : f === 'all' ? 'Everything' : f.replace(/_/g, ' ')}</option>)}
         </select>
+        <select aria-label="Payment method" value={method} onChange={filter(setMethod)}><option value="">Prepaid and COD</option><option value="online">Prepaid only</option><option value="cod">COD only</option></select>
       </div>
+      <div className="a-filters a-dates">
+        <label>From<input type="date" value={from} max={to || undefined} onChange={filter(setFrom)} /></label>
+        <label>To<input type="date" value={to} min={from || undefined} onChange={filter(setTo)} /></label>
+        {(from || to) && <button type="button" className="s-link" onClick={() => { setFrom(''); setTo(''); setPage(0); }}>Clear dates</button>}
+      </div>
+      <div className="a-actions">
+        <button type="button" className="s-btn s-ghost" disabled={Boolean(busy)} onClick={() => exportCsv('orders')}>{busy === 'orders' ? 'Preparing…' : 'Export orders CSV'}</button>
+        <button type="button" className="s-btn s-ghost" disabled={Boolean(busy)} onClick={() => exportCsv('items')}>{busy === 'items' ? 'Preparing…' : 'Export items CSV'}</button>
+      </div>
+      <p className="s-sub">The export has every order that matches the filters above, not just this page. It holds customer details, so share it with care.</p>
+      <p className="s-error" role="status">{note}</p>
       <Status loading={loading} error={error} />
       {data && (
         <>
