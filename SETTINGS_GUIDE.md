@@ -88,7 +88,7 @@ Open `https://YOUR-DOMAIN/admin` and sign in with the owner email and password. 
 | Confirm 0% COD orders with a WhatsApp code | On | Keep on |
 
 ### 2. Settings > Business details, then Save
-Replace every [BRACKET]: legal company name, registered address, customer care email and phone, GSTIN, return window, exchange window (7), refund days, return shipping sentence, dispatch days, delivery days, court city and state, Grievance Officer name, email and phone, and the policy date. These fill the footer and legal pages.
+Replace every [BRACKET] (the legal company name is already filled): registered address, customer care email and phone, GSTIN, return window, exchange window (7), refund days, return shipping sentence, dispatch days, delivery days, court city and state, Grievance Officer name, email and phone, and the policy date. These fill the footer and legal pages.
 
 ### 3. Inventory (required)
 Stock starts at **0**, so every size shows sold out. Enter real stock for each size, then press **Save stock** on each product. Every product page says "Only 100 pieces": keep each style at 100 or fewer in total.
