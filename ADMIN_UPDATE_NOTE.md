@@ -18,6 +18,9 @@ This one package includes every change since the sizes/Vercel update. Use it ins
 | Home and Our Story words and photos | Home & story pages | content |
 | Meta Pixel ID | Settings | settings |
 
+## No pinch zoom
+Pinch and double-tap zoom are turned off on the whole site, including admin. Scrolling and the existing scroll animations are unchanged. This makes the site harder to use for people who need to enlarge text.
+
 ## Meta Pixel
 - Admin > Settings > "Meta Pixel": paste your Pixel ID (digits only) and Save. Empty = off. Live within about a minute. No new variables, no SQL.
 - Events: PageView, ViewContent (product page), AddToCart (also Buy now), AddToWishlist, InitiateCheckout, AddPaymentInfo (when the order is placed), Contact (message sent), Purchase (confirmed order page; once per order; includes COD).

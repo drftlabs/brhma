@@ -75,3 +75,12 @@ The shopper sees a reference such as `WA-131037`. The details are in Vercel > Lo
 | 130429 | Rate limit | Wait and retry; check your messaging limit |
 
 The shop also limits codes: one every 30 seconds and five an hour for each number. If sending fails, that attempt is removed so the shopper is not locked out.
+
+## Address confirmation message (new)
+Admin > Orders > a flagged order has a button that asks the customer on WhatsApp to confirm their address. This needs a **second template**:
+
+- Name: `address_confirm` (or set `WHATSAPP_ADDRESS_TEMPLATE` in Vercel to another name). Language: same as the code template.
+- Category: **Utility**. Body (three variables):
+  `Hi {{1}}, thank you for your BRHMA order {{2}}. Please confirm this delivery address: {{3}}. Reply YES if it is correct, or send us the correct address here.`
+- Add sample values for {{1}}, {{2}}, {{3}} when Meta asks. Wait for Approved.
+- The shop only sends the message. Replies arrive in your WhatsApp Business app or WhatsApp Manager inbox; the shop does not read them. Until the template is approved the button shows Meta's error (132001).

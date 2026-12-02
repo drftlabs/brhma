@@ -75,6 +75,24 @@ Check your Supabase plan's current limits on pausing and backups. A shop needs a
 
 **WhatsApp:** follow `WHATSAPP_SETUP.md`. `WHATSAPP_API_VERSION` is `v26.0`.
 
+## Part 2b. Google Cloud (address search and "Use current location")
+
+Optional. Without it the address form still works: customers type the area and PIN, and city and state fill from the PIN list built into the site. Do this once.
+
+1. Go to console.cloud.google.com, sign in, and **create a project** (for example "BRHMA store").
+2. **Billing**: link a billing account to the project. Google requires it even for the free monthly allowance.
+3. **APIs & Services > Library**: enable **Places API (New)** and **Geocoding API**. Make sure you pick "Places API (New)", not the older "Places API".
+4. **APIs & Services > Credentials > Create credentials > API key**. Then open the key and set:
+   - **API restrictions**: Restrict key > tick only *Places API (New)* and *Geocoding API*.
+   - **Application restrictions**: leave "None". The key is used from Vercel's servers, whose addresses change, so website or IP restrictions would break it. It never goes to a browser, so API restrictions are the protection.
+5. **Cap the spend**: APIs & Services > Places API (New) > **Quotas & system limits**: set a daily limit on requests (for example 2,000 a day for autocomplete and details; do the same on Geocoding). Then Billing > **Budgets & alerts**: create a monthly budget (for example ₹1,000) with alerts at 50%, 90% and 100%. A budget only warns; the quota is what stops the spend.
+6. In Vercel > Settings > Environment Variables add **`GOOGLE_MAPS_API_KEY`** (all environments) and **redeploy**.
+7. Check: open checkout on your phone, tap **Use current location**, and type three letters in Area.
+
+Costs: lookups run only on the checkout screen, after 3 typed letters and a pause, and each address entry is one billing session. Check Google's current price list (Maps Platform pricing) before launch; free monthly allowances have changed before.
+
+In Admin > Settings > Payments and delivery, **Cash on delivery ONLY for these PIN codes** takes your list of COD PINs (paste thousands if needed; `79*` means a whole region). When it has entries, COD is offered only for those PINs on both the product-page PIN checker and checkout, and every other PIN pays online. Leave it empty to allow COD everywhere. You can also list PIN codes you do not deliver to, PIN codes where cash on delivery is off, and turn on **Require prepaid when address is flagged**.
+
 ## Part 3. Admin dashboard
 
 Open `https://YOUR-DOMAIN/admin` and sign in with the owner email and password. Do these in order.
@@ -138,6 +156,19 @@ Run these on your deployed site with **Razorpay test keys**:
 - [ ] COD with your own phone: the WhatsApp code arrives and places the order.
 - [ ] Ship that order and mark it delivered; track it on `/track`.
 - [ ] Cancel a test order: stock returns once.
+- [ ] Address: tap Use current location (phone), then type an area and pick a suggestion; place a test COD order with the PIN of another city to see the "Check this address" notice in Admin > Orders.
 - [ ] Create a staff user with one tab and check the others are blocked.
 
 The longer list is in `DEPLOYMENT.md`. Only after it passes, switch to live Razorpay keys, add the live webhook, redeploy and make one small real purchase.
+
+## Microsoft Clarity (session recordings) and Visitors tab
+1. Go to https://clarity.microsoft.com and sign in with a Microsoft, Google or Facebook account. Click New project, name it BRHMA, enter https://brhma.store, category Shopping/Retail.
+2. Open the project, Settings > Overview, and copy the Project ID (a short code of letters and numbers, e.g. k3x9abc12d).
+3. In Admin > Settings > Microsoft Clarity paste it and save. Leave empty to switch recordings off.
+4. In Clarity: Settings > Masking > choose Relaxed. Note: Clarity always hides what people type into input boxes, so typed names and phones will not show in the video. Use the Visitors tab to see who a visitor is.
+5. Optional: open Recordings in Clarity, copy that page's address and paste it in Settings > Recordings page address, so Watch recording opens it directly.
+6. In Admin > Visitors click Watch recording: it opens Clarity and copies the visitor id. In Clarity choose Filters > Custom ID and paste it.
+Recordings expire after about 30 days. Give staff the "Visitors" permission in Team roles.
+
+## Prepaid discount and free COD shipping
+Admin > Settings > Pricing: set a prepaid discount (rupees or percent) with a minimum order value, and turn on free shipping for COD so checkout shows no surprise shipping.

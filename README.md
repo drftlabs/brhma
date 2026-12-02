@@ -39,6 +39,8 @@ Never commit real keys. `.gitignore` excludes `.env*` (only the empty `.env.exam
 | `WHATSAPP_PHONE_ID` | Phone number ID (not the Business Account ID) | Meta app > WhatsApp > API Setup |
 | `WHATSAPP_TEMPLATE` | Template name, `cod_otp` | WhatsApp Manager > Message templates |
 | `WHATSAPP_TEMPLATE_LANG` | Template language, `en` | Same place. It must match exactly |
+| `WHATSAPP_ADDRESS_TEMPLATE` | Optional. Name of the address-confirm template, `address_confirm` | WhatsApp Manager (see WHATSAPP_SETUP.md) |
+| `GOOGLE_MAPS_API_KEY` | Optional. Google key for address search and location | Google Cloud (SETTINGS_GUIDE.md Part 2b). Server only |
 | `WHATSAPP_API_VERSION` | Meta Graph API version, `v26.0`. Update it before Meta retires it | Meta's Graph API changelog |
 | `OTP_TEST_MODE` | `1` shows the code on screen and sends nothing | Testing only. **Leave empty in production** (it is also ignored on Vercel production and with a live Razorpay key) |
 | `WHATSAPP_VERIFY_TOKEN` | Any long random text | You make it up; type the same in Meta's webhook form |
