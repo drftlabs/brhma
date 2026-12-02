@@ -74,9 +74,9 @@ export default function OtpModal({ phone, onVerified, onEdit }) {
       <h2>WhatsApp confirmation</h2>
       <p>Enter the 4-digit WhatsApp code for confirmation.</p>
       <p className="s-sub">+91 ••••••{phone.slice(-4)}<br />Wrong number? <button type="button" className="s-link" onClick={onEdit}>Edit it.</button></p>
-      <div className={'s-boxes' + (shake ? ' s-shake' : '')} aria-busy={busy}>
+      <div className={'s-boxes' + (shake ? ' s-shake' : '')} data-clarity-mask="True" aria-busy={busy}>
         {digits.map((d, i) => (
-          <input key={i} ref={(n) => { boxes.current[i] = n; }} aria-label={`Digit ${i + 1}`} inputMode="numeric" pattern="[0-9]*" autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          <input key={i} data-clarity-mask="True" ref={(n) => { boxes.current[i] = n; }} aria-label={`Digit ${i + 1}`} inputMode="numeric" pattern="[0-9]*" autoComplete={i === 0 ? 'one-time-code' : 'off'}
             value={d} readOnly={busy} onFocus={(e) => e.target.select()} onChange={(e) => change(i, e.target.value)} onKeyDown={(e) => key(i, e)}
             onPaste={(e) => { e.preventDefault(); fill(i, e.clipboardData.getData('text')); }} />
         ))}

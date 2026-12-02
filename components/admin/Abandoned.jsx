@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api, useData, Status, Title, Table } from './ui';
 import { rupees, when } from '@/lib/format';
+import { WatchLink, VisitorTimeline } from './RecordingLinks';
 
 export default function Abandoned() {
   const { data, error, loading, reload } = useData('/api/admin/abandoned');
@@ -19,6 +20,7 @@ export default function Abandoned() {
         { k: 'who', label: 'Shopper', render: (r) => <>{r.name || 'No name'}<br />{r.email}{r.phone && <><br /><a href={'tel:+91' + r.phone}>+91 {r.phone}</a></>}</> },
         { k: 'cart', label: 'Bag', render: (r) => r.cart.map((i, n) => <div key={n}>{i.name}, size {i.size} × {i.qty}</div>) },
         { k: 'value', label: 'Value', render: (r) => rupees(r.value) },
+        { k: 'rec', label: 'Why did they leave?', render: (r) => (r.visitor ? <><WatchLink v={r.visitor} compact /><br /><small>{r.visitor.label}, last action: {r.visitor.lastActionText}</small></> : <small>No visitor record</small>) },
         { k: 'act', label: 'Action', render: (r) => <>
           {r.reminder_sent_at ? <small>Reminded {when(r.reminder_sent_at)}</small> : r.email && <button type="button" className="s-link" onClick={() => remind(r)}>Email reminder</button>}{' '}
           <button type="button" className="s-link" onClick={() => remove(r)}>Remove</button>

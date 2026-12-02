@@ -9,6 +9,8 @@ export default function AdminShell({ name, perms, children }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  // Tells this browser's shop pages not to create visitor rows or Clarity recordings for staff.
+  useEffect(() => { try { localStorage.setItem('brhma_staff', '1'); } catch { /* optional */ } }, []);
   const signOut = async () => { await browserClient()?.auth.signOut(); window.location.assign('/admin/login'); };
   return (
     <div className="a-app">

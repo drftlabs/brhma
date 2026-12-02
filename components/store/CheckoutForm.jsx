@@ -2,13 +2,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './StoreProvider';
 import OtpModal from './OtpModal';
+import AddressFields from './AddressFields';
 import { api, load, navigate, save, sessionId, toCartPayload, track } from './client';
 import { pixel } from './pixel';
 import { lineData } from '@/lib/meta-pixel';
 import { rupees } from '@/lib/format';
 import { isEmail, isPhone, isPin, normalisePhone, validateCustomer } from '@/lib/validate';
 
-const EMPTY = { name: '', email: '', phone: '', pincode: '', address: '', landmark: '', city: '', state: '' };
+const EMPTY = { name: '', email: '', phone: '', pincode: '', house: '', area: '', landmark: '', city: '', state: '' };
+const NO_GEO = { lat: null, lon: null, source: 'typed', googlePin: '' };
 
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
@@ -32,7 +34,7 @@ function Field({ id, label, error, children }) {
 }
 
 export default function CheckoutForm() {
-  const { cart, ready, settings, clear, actions } = useStore();
+  const { cart, ready, settings, clear, actions, googleOn } = useStore();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [method, setMethod] = useState('online');
@@ -44,12 +46,12 @@ export default function CheckoutForm() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [otp, setOtp] = useState(false);
-  const [pinNote, setPinNote] = useState('');
+  const [geo, setGeo] = useState(NO_GEO);
+  const [pinInfo, setPinInfo] = useState(null);
   const [reload, setReload] = useState(0);
   const formRef = useRef(null);
-  const lastPin = useRef('');
 
-  useEffect(() => { const saved = load('brhma_customer', null); if (saved) { setForm({ ...EMPTY, ...saved }); lastPin.current = saved.pincode || ''; } track('checkout'); }, []);
+  useEffect(() => { const saved = load('brhma_customer', null); if (saved) { const { address: _old, lat: _a, lon: _b, ...rest } = saved; setForm({ ...EMPTY, ...rest }); } track('checkout'); }, []);
 
   // Once per time the checkout is opened, when the bag has loaded.
   const startedPixel = useRef(false);
@@ -77,21 +79,16 @@ export default function CheckoutForm() {
   const set = (k) => (e) => {
     let v = e.target.value;
     if (k === 'phone') { const d = v.replace(/\D/g, ''); v = d.length > 10 ? normalisePhone(d).slice(0, 10) : d; }
-    if (k === 'pincode') v = v.replace(/\D/g, '').slice(0, 6);
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((x) => ({ ...x, [k]: undefined }));
   };
 
-  useEffect(() => {
-    const pin = form.pincode;
-    if (!isPin(pin) || pin === lastPin.current) return;
-    lastPin.current = pin; setPinNote('Finding your city…');
-    api('/api/pin?pin=' + pin).then((r) => {
-      if (lastPin.current !== pin) return;
-      if (r.ok && r.data.ok) { setForm((f) => ({ ...f, city: r.data.city, state: r.data.state })); setErrors((x) => ({ ...x, city: undefined, state: undefined })); setPinNote(''); }
-      else setPinNote('Type your city and state below.');
-    });
-  }, [form.pincode]);
+  useEffect(() => { track('checkout'); }, []);
+  const patch = useCallback((o) => setForm((f) => ({ ...f, ...o })), []);
+  const clearError = useCallback((k) => setErrors((x) => (x[k] ? { ...x, [k]: undefined } : x)), []);
+  const withGeo = (d) => ({ ...d, lat: geo.lat, lon: geo.lon, addressSource: geo.source, googlePin: geo.googlePin });
+  const codBlocked = pinInfo?.codOk === false;
+  useEffect(() => { if (codBlocked && method === 'cod') setMethod('online'); }, [codBlocked, method]);
 
   // Saved quietly so the shop can send one reminder if checkout is left unfinished.
   useEffect(() => {
@@ -115,7 +112,7 @@ export default function CheckoutForm() {
 
   const create = useCallback(async (data, otpToken) => {
     setBusy(true); setNotice('');
-    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: data, method, discountCode: code, otpToken, expectedTotal: totals?.total, sessionId: sessionId() });
+    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: withGeo(data), method, discountCode: code, otpToken, expectedTotal: totals?.total, sessionId: sessionId() });
     setOtp(false);
     if (!r.ok) {
       setBusy(false);
@@ -150,7 +147,7 @@ export default function CheckoutForm() {
     const check = validateCustomer(form);
     if (!check.ok) {
       setErrors(check.errors);
-      const first = Object.keys(EMPTY).find((k) => check.errors[k]);
+      const first = ['name', 'email', 'phone', 'house', 'area', 'pincode', 'city', 'state', 'landmark'].find((k) => check.errors[k]);
       formRef.current?.querySelector('#co-' + first)?.focus();
       return;
     }
@@ -164,7 +161,7 @@ export default function CheckoutForm() {
 
   const input = (k, label, props = {}) => (
     <Field id={'co-' + k} label={label} error={errors[k]}>
-      <input id={'co-' + k} name={k} value={form[k]} onChange={set(k)} aria-invalid={Boolean(errors[k])} aria-describedby={errors[k] ? `co-${k}-error` : undefined} required {...props} />
+      <input id={'co-' + k} name={k} data-clarity-unmask="True" value={form[k]} onChange={set(k)} aria-invalid={Boolean(errors[k])} aria-describedby={errors[k] ? `co-${k}-error` : undefined} required {...props} />
     </Field>
   );
   const payLabel = !totals ? 'Please wait…' : method === 'online' ? `Pay ${rupees(totals.total)}` : totals.due_now > 0 ? `Pay ${rupees(totals.due_now)} now` : `Place order · ${rupees(totals.total)}`;
@@ -176,16 +173,9 @@ export default function CheckoutForm() {
         {input('name', 'Full name', { autoComplete: 'name' })}
         {input('email', 'Email', { type: 'email', inputMode: 'email', autoComplete: 'email' })}
         <Field id="co-phone" label="Phone number" error={errors.phone}>
-          <div className="s-prefix"><span>+91</span><input id="co-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} aria-invalid={Boolean(errors.phone)} required /></div>
+          <div className="s-prefix"><span>+91</span><input id="co-phone" name="phone" data-clarity-unmask="True" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} aria-invalid={Boolean(errors.phone)} required /></div>
         </Field>
-        {input('pincode', 'PIN code', { inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 6 })}
-        {pinNote && <p className="s-sub">{pinNote}</p>}
-        {input('address', 'Address (house no., street, area)', { autoComplete: 'street-address' })}
-        {input('landmark', 'Landmark')}
-        <div className="s-two">
-          {input('city', 'City', { autoComplete: 'address-level2' })}
-          {input('state', 'State', { autoComplete: 'address-level1' })}
-        </div>
+        <AddressFields form={form} patch={patch} errors={errors} clearError={clearError} google={Boolean(googleOn)} geo={geo} setGeo={setGeo} onPinInfo={setPinInfo} />
       </fieldset>
 
       <fieldset>
@@ -203,9 +193,9 @@ export default function CheckoutForm() {
         <label className={'s-pay' + (method === 'online' ? ' s-on' : '')}>
           <input type="radio" name="method" checked={method === 'online'} onChange={() => setMethod('online')} />
           <span><strong>Pay online</strong><small>UPI, cards, net banking, wallets</small></span>
-          {quote && <em>{quote.online.shipping === 0 ? 'FREE SHIPPING' : `${rupees(quote.online.shipping)} shipping`}</em>}
+          {quote && <em>{quote.online.prepaid_discount > 0 ? `SAVE ${rupees(quote.online.prepaid_discount)}` : quote.online.shipping === 0 ? 'FREE SHIPPING' : `${rupees(quote.online.shipping)} shipping`}</em>}
         </label>
-        {quote?.cod && (
+        {quote?.cod && !codBlocked && (
           <label className={'s-pay' + (method === 'cod' ? ' s-on' : '')}>
             <input type="radio" name="method" checked={method === 'cod'} onChange={() => setMethod('cod')} />
             <span><strong>Cash on delivery</strong><small>{quote.cod.due_now > 0 ? `${rupees(quote.cod.due_now)} now, ${rupees(quote.cod.due_on_delivery)} on delivery` : 'Pay everything on delivery'}</small></span>
@@ -216,18 +206,19 @@ export default function CheckoutForm() {
 
       <fieldset>
         <legend>Order summary</legend>
-        <ul className="s-mini">
+        <ul className="s-mini" data-clarity-unmask="True">
           {(quote?.lines || cart).map((l) => <li key={l.productId + l.size}><img src={l.image} alt="" /><span>{l.name}<small>Size {l.size} × {l.qty}</small></span><b>{rupees(l.price * l.qty)}</b></li>)}
         </ul>
         {totals && (
-          <>
+          <div data-clarity-unmask="True">
             <p className="s-row"><span>Subtotal</span><span>{rupees(totals.subtotal)}</span></p>
             {totals.discount_amount > 0 && <p className="s-row"><span>Discount</span><span>−{rupees(totals.discount_amount)}</span></p>}
+            {totals.prepaid_discount > 0 && <p className="s-row"><span>Prepaid discount</span><span>−{rupees(totals.prepaid_discount)}</span></p>}
             <p className="s-row"><span>Shipping</span><span>{totals.shipping ? rupees(totals.shipping) : 'Free'}</span></p>
             {totals.cod_fee > 0 && <p className="s-row"><span>COD charges</span><span>{rupees(totals.cod_fee)}</span></p>}
             <p className="s-row s-big"><span>Total</span><span>{rupees(totals.total)}</span></p>
             {method === 'cod' && totals.due_now > 0 && <p className="s-row"><span>Due on delivery</span><span>{rupees(totals.due_on_delivery)}</span></p>}
-          </>
+          </div>
         )}
         {quoteError && <p className="s-error" role="alert">{quoteError} <button type="button" className="s-link" onClick={actions.openBag}>Open bag</button></p>}
       </fieldset>

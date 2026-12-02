@@ -15,7 +15,7 @@ const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 const lineKey = (l) => [l.productId, l.size, l.color || ''].join('|');
 
-export default function StoreProvider({ settings, menu, policies, children }) {
+export default function StoreProvider({ settings, menu, policies, googleOn = false, children }) {
   const path = usePathname();
   const [cart, setCart] = useState([]);
   const [ready, setReady] = useState(false);
@@ -89,8 +89,9 @@ export default function StoreProvider({ settings, menu, policies, children }) {
     checkPin: async (pin) => {
       const r = await api('/api/pin?pin=' + pin);
       if (!r.ok || !r.data.ok) return 'We could not look up that PIN code. You can still enter your city and state at checkout.';
+      if (r.data.serviceable === false) return 'Sorry, we cannot deliver to this PIN code yet.';
       const days = String(settings.store.delivery_days || '');
-      return [`${r.data.city}, ${r.data.state}.`, days && !days.startsWith('[') ? `Delivery usually takes ${days} business days after dispatch.` : '', settings.commerce.cod_enabled ? 'Cash on delivery can be chosen at checkout.' : 'Online payment only.'].filter(Boolean).join(' ');
+      return [`${r.data.city}, ${r.data.state}.`, days && !days.startsWith('[') ? `Delivery usually takes ${days} business days after dispatch.` : '', settings.commerce.cod_enabled && r.data.codOk !== false ? 'Cash on delivery is available.' : 'Online payment only for this PIN code.'].filter(Boolean).join(' ');
     },
   }), [put, settings]);
 
@@ -99,7 +100,7 @@ export default function StoreProvider({ settings, menu, policies, children }) {
   const clear = useCallback(() => setCart([]), []);
   const count = cart.reduce((s, l) => s + l.qty, 0);
 
-  const value = { settings, menu, policies, cart, count, ready, wished, actions, setQty, remove, clear, setCart, openPolicy, lineKey };
+  const value = { googleOn, settings, menu, policies, cart, count, ready, wished, actions, setQty, remove, clear, setCart, openPolicy, lineKey };
   return (
     <Ctx.Provider value={value}>
       {children}

@@ -1,5 +1,7 @@
 'use client';
 import { useStore } from './StoreProvider';
+import ContactForm from './ContactForm';
+import ContactDetails from './ContactDetails';
 
 const modified = (e) => e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0;
 
@@ -51,16 +53,10 @@ export function SiteFooter({ bar = false }) {
 /** Body of the "Contact us" pop-up. */
 export function ContactCard() {
   const { settings } = useStore();
-  const s = settings.store;
   return (
     <div className="s-policy">
-      <h3>Customer care</h3>
-      <p>{s.contact_email}<br />{s.contact_phone}</p>
-      <h3>Grievance Officer</h3>
-      <p>{s.grievance_name}<br />{s.grievance_email}<br />{s.grievance_phone}</p>
-      <h3>Registered address</h3>
-      <p>{s.legal_name}, {s.address}<br />GSTIN {s.gst_number}</p>
-      <p><a className="s-btn s-full" href="/contact">Send us a message</a></p>
+      <ContactForm />
+      <ContactDetails store={settings.store} />
       <p className="s-contactlinks"><TrackLink /><PolicyLink slug="shipping">Shipping</PolicyLink><PolicyLink slug="exchange">Replacement &amp; exchange</PolicyLink><PolicyLink slug="returns">Returns</PolicyLink><PolicyLink slug="grievance">Grievance redressal</PolicyLink></p>
     </div>
   );

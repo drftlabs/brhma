@@ -38,8 +38,8 @@ export default function AccountView() {
         <div className="s-tabs" role="group" aria-label="Sign-in method">
           {[['signin', 'Sign in'], ['signup', 'Create account'], ['magic', 'Email me a link']].map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setMode(k); setMessage(''); }}>{l}</button>)}
         </div>
-        <div className="s-field"><label htmlFor="ac-email">Email</label><input id="ac-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        {mode !== 'magic' && <div className="s-field"><label htmlFor="ac-pass">Password</label><input id="ac-pass" type="password" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
+        <div className="s-field"><label htmlFor="ac-email">Email</label><input id="ac-email" data-clarity-unmask="True" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        {mode !== 'magic' && <div className="s-field"><label htmlFor="ac-pass">Password</label><input id="ac-pass" data-clarity-mask="True" type="password" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
         <button type="submit" className="s-btn s-full">{mode === 'magic' ? 'Send link' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
         <p className="s-sub" role="status">{message}</p>
       </form>

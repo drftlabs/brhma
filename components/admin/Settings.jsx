@@ -9,7 +9,7 @@ function Form({ section, initial, children, title }) {
   const [v, setV] = useState(initial);
   const [message, setMessage] = useState('');
   useEffect(() => setV(initial), [initial]);
-  const save = async (e) => { e.preventDefault(); setMessage('Saving…'); const { meta_pixel_id: _pixel, ...rest } = v; // the Pixel has its own card
+  const save = async (e) => { e.preventDefault(); setMessage('Saving…'); const { meta_pixel_id: _pixel, clarity_project_id: _cid, clarity_recordings_url: _curl, ...rest } = v; // the Pixel and Clarity have their own cards
     const r = await api('/api/admin/settings', { key: section, value: section === 'store' ? rest : v }, 'PUT'); setMessage(r.ok ? 'Saved.' : r.data.error); if (r.ok) setV(r.data.value); };
   return (
     <form className="s-form a-card" onSubmit={save}>
@@ -42,6 +42,31 @@ function PixelCard({ initial }) {
   );
 }
 
+/** Only these two values are sent, so they cannot overwrite business details saved elsewhere. */
+function ClarityCard({ initial }) {
+  const [id, setId] = useState(initial?.clarity_project_id || '');
+  const [url, setUrl] = useState(initial?.clarity_recordings_url || '');
+  const [saved, setSaved] = useState(JSON.stringify([initial?.clarity_project_id || '', initial?.clarity_recordings_url || '']));
+  const [message, setMessage] = useState('');
+  const save = async (e) => {
+    e.preventDefault(); setMessage('Saving…');
+    const r = await api('/api/admin/settings', { key: 'store', value: { clarity_project_id: id, clarity_recordings_url: url } }, 'PUT');
+    if (!r.ok) { setMessage(r.data.error); return; }
+    setId(r.data.value.clarity_project_id || ''); setUrl(r.data.value.clarity_recordings_url || '');
+    setSaved(JSON.stringify([r.data.value.clarity_project_id || '', r.data.value.clarity_recordings_url || '']));
+    setMessage(r.data.value.clarity_project_id ? 'Saved. The shop starts using it within about a minute.' : 'Saved. Clarity is off.');
+  };
+  return (
+    <form className="s-form a-card" onSubmit={save}>
+      <h2>Microsoft Clarity (session recordings)</h2>
+      <Input label="Project ID" help="Clarity > your project > Settings > Overview. About 10 letters and numbers, for example abcd1234ef. Leave empty to turn Clarity off." autoComplete="off" maxLength={20} value={id} onChange={(e) => setId(e.target.value)} />
+      <Input label="Recordings page link (optional)" help="In Clarity open Recordings and copy the address from your browser. The Watch recording buttons will open it. Empty = Clarity's home page." autoComplete="off" maxLength={300} value={url} onChange={(e) => setUrl(e.target.value)} />
+      <p className="s-sub">Recordings stay with Microsoft for about 30 days. Our database only keeps one small row per visitor (Admin &gt; Visitors). Not recorded: staff pages. Clarity hides typed text in form boxes in every masking mode, so names and addresses typed in boxes will not be visible in recordings.</p>
+      <button type="submit" className="s-btn" disabled={JSON.stringify([id, url]) === saved}>Save</button> <span role="status">{message}</span>
+    </form>
+  );
+}
+
 export default function Settings() {
   const { data, error, loading } = useData('/api/admin/settings');
   const me = useData('/api/admin/me');
@@ -58,14 +83,30 @@ export default function Settings() {
                 <Input label="Order number prefix (letters)" value={v.order_prefix} maxLength={6} onChange={(e) => set('order_prefix', e.target.value)} />
                 {number(v, set, 'shipping_fee', 'Shipping fee (₹)', 'Charged on online and COD orders below the free-shipping amount.')}
                 {number(v, set, 'free_shipping_min', 'Free shipping from (₹)', 'Order value after discount.')}
+                <Check label="Free shipping on cash on delivery orders" checked={v.cod_free_shipping} onChange={(x) => set('cod_free_shipping', x)} />
+                <Input label="Discount for paying online (prepaid)" as="select" value={v.prepaid_discount_type} onChange={(e) => set('prepaid_discount_type', e.target.value)}>
+                  <option value="none">No prepaid discount</option><option value="flat">Rupees off (₹)</option><option value="percent">Percent off (%)</option>
+                </Input>
+                {v.prepaid_discount_type !== 'none' && (
+                  <>
+                    {number(v, set, 'prepaid_discount_value', v.prepaid_discount_type === 'percent' ? 'Prepaid discount (%)' : 'Prepaid discount (₹)', 'Applies only when the customer pays everything online. Not to cash on delivery, including part-paid COD.', v.prepaid_discount_type === 'percent' ? 90 : undefined)}
+                    {number(v, set, 'prepaid_discount_min', 'Minimum order value (₹)', 'Value after any code. 0 = every online order gets it.')}
+                    {v.prepaid_discount_type === 'percent' && number(v, set, 'prepaid_discount_cap', 'Largest discount (₹)', '0 = no limit.')}
+                  </>
+                )}
                 <Check label="Cash on delivery is on" checked={v.cod_enabled} onChange={(x) => set('cod_enabled', x)} />
                 {number(v, set, 'cod_fee', 'COD charge (₹)')}
                 {number(v, set, 'cod_upfront_percent', 'COD upfront %', '0 = pay everything on delivery. Above 0, that share is paid online first and no WhatsApp code is asked.', 100)}
                 <Check label="Confirm 0% COD orders with a WhatsApp code" checked={v.cod_otp_required} onChange={(x) => set('cod_otp_required', x)} />
+                <Check label="Require prepaid when address is flagged" checked={v.prepaid_if_flagged} onChange={(x) => set('prepaid_if_flagged', x)} />
+                <Input label="Not serviceable PIN codes" as="textarea" rows={3} help="Orders to these PINs are stopped at checkout. Separate with commas or new lines. 79* means every PIN starting 79." value={v.blocked_pins ?? ''} onChange={(e) => set('blocked_pins', e.target.value)} />
+                <Input label="Cash on delivery ONLY for these PIN codes" as="textarea" rows={4} help="Leave empty to allow COD everywhere. When filled, COD is offered only for these PINs (product page and checkout); every other PIN pays online. Comma or new-line separated, 79* means a whole region. Up to 25,000 entries." value={v.cod_on_pins ?? ''} onChange={(e) => set('cod_on_pins', e.target.value)} />
+                <Input label="Cash on delivery off for these PIN codes" as="textarea" rows={3} help="These PINs can only pay online. Same format." value={v.cod_off_pins ?? ''} onChange={(e) => set('cod_off_pins', e.target.value)} />
               </>
             )}
           </Form>
           <PixelCard initial={data.store.meta_pixel_id} />
+          <ClarityCard initial={data.store} />
           <Form section="store" title="Business details" initial={data.store}>
             {(v, set) => (
               <>

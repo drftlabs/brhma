@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { api, useData, Status, Title, Badge, Input, Dialog } from './ui';
+import { VisitorTimeline } from './RecordingLinks';
 import { rupees, when } from '@/lib/format';
 
 export default function OrderDetail({ id }) {
@@ -24,7 +25,7 @@ export default function OrderDetail({ id }) {
     setBusy(false);
     if (!r.ok) { setMessage(r.data.error); return; }
     setShip(null); setCancel(null); setNotes(null);
-    setMessage(r.data.emailed === true ? 'Saved. Email sent to the customer.' : r.data.emailed === false && ['ship', 'deliver', 'cancel'].includes(body.action) && !pending ? 'Saved, but no email was sent. Check the Resend settings.' : 'Saved.');
+    setMessage(r.data.whatsappSent ? 'WhatsApp message sent to the customer.' : r.data.emailed === true ? 'Saved. Email sent to the customer.' : r.data.emailed === false && ['ship', 'deliver', 'cancel'].includes(body.action) && !pending ? 'Saved, but no email was sent. Check the Resend settings.' : 'Saved.');
     reload();
   };
   const del = async () => {
@@ -39,6 +40,15 @@ export default function OrderDetail({ id }) {
       <Title actions={<Link href="/admin/orders" prefetch={false}>All orders</Link>}>{o.order_number}</Title>
       <p><Badge value={o.status} /> <span className="a-badge a-mute">stage: {o.stage.replace(/_/g, ' ')}</span> <b>{o.payment}</b>{o.phone_verified && <span className="a-badge a-good">phone verified on WhatsApp</span>}</p>
       {o.notes && /SHORTFALL|limit/i.test(o.notes) && <p className="a-alert">{o.notes}</p>}
+      {o.address_check_result === 'flag' && (
+        <div className="a-alert" role="note">
+          <b>Check this address{o.payment_method === 'cod' ? ' before shipping cash on delivery' : ''}.</b>
+          <ul>{(o.address_check_reasons || []).map((r, i) => <li key={i}>{r.text}</li>)}</ul>
+          {o.latitude != null && <p><a href={`https://www.google.com/maps/search/?api=1&query=${o.latitude},${o.longitude}`} target="_blank" rel="noopener noreferrer">Open the pinned location in Google Maps</a></p>}
+          {!['cancelled', 'refunded', 'delivered'].includes(o.status) && <p><button type="button" className="s-btn s-ghost" disabled={busy} onClick={() => act({ action: 'confirm_address' }, 'Send the customer a WhatsApp message asking them to confirm this address?')}>Ask customer to confirm address on WhatsApp</button>{o.address_confirm_sent_at && <span className="s-sub"> Sent {when(o.address_confirm_sent_at)}.</span>}</p>}
+        </div>
+      )}
+      {o.address_check_result === 'pass' && <p className="s-sub">Address check passed{o.address_source ? ` (${o.address_source === 'gps' ? 'current location' : o.address_source === 'google' ? 'Google suggestion' : 'typed'})` : ''}.</p>}
       <p className="s-error" role="status">{message}</p>
 
       {!pending && !closed && (
@@ -60,6 +70,7 @@ export default function OrderDetail({ id }) {
           <h2>Items</h2>
           <ul className="s-mini">{o.items.map((i, n) => <li key={n}><img src={i.image} alt="" /><span>{i.name}<small>Size {i.size} × {i.qty}{i.short ? ' · NOT ENOUGH STOCK' : ''}</small></span><b>{rupees(i.price * i.qty)}</b></li>)}</ul>
           <p className="s-row"><span>Subtotal</span><span>{rupees(o.subtotal)}</span></p>
+          {o.prepaid_discount > 0 && <p className="s-row"><span>Prepaid discount</span><span>−{rupees(o.prepaid_discount)}</span></p>}
           {o.discount_amount > 0 && <p className="s-row"><span>Discount {o.discount_code}</span><span>−{rupees(o.discount_amount)}</span></p>}
           <p className="s-row"><span>Shipping</span><span>{rupees(o.shipping)}</span></p>
           {o.cod_fee > 0 && <p className="s-row"><span>COD charges</span><span>{rupees(o.cod_fee)}</span></p>}
@@ -75,6 +86,7 @@ export default function OrderDetail({ id }) {
           <h2>History</h2>
           <p className="s-sub">Created {when(o.created_at)}{Object.entries(o.stage_times || {}).map(([k, v]) => <span key={k}><br />{k.replace(/_/g, ' ')}: {when(v)}</span>)}{o.cod_collected_at && <><br />COD collected: {when(o.cod_collected_at)}</>}{o.refunded_at && <><br />Refunded: {when(o.refunded_at)}</>}{o.cancel_reason && <><br />Reason: {o.cancel_reason}</>}</p>
           {o.razorpay_order_id && <p className="s-sub">Razorpay order {o.razorpay_order_id}{o.razorpay_payment_id && <><br />Payment {o.razorpay_payment_id}</>}</p>}
+          <h2>Visitor and recording</h2><VisitorTimeline v={data.visitor} />
           {data.whatsapp.length > 0 && <><h2>WhatsApp code delivery</h2><p className="s-sub">{data.whatsapp.map((w, i) => <span key={i}>{when(w.created_at)}: {w.status}{w.error_code ? ` (${w.error_code} ${w.error_text || ''})` : ''}<br /></span>)}</p></>}
           <h2>Staff notes</h2>
           <Input label="Only staff can see this" as="textarea" rows={3} value={notes ?? o.notes ?? ''} onChange={(e) => setNotes(e.target.value)} />

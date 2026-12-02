@@ -17,6 +17,7 @@ export default function OrderView({ order: o }) {
         {o.items.map((i, n) => <li key={n}><img src={i.image} alt="" /><span>{i.name}<small>Size {i.size} × {i.qty}</small></span><b>{rupees(i.price * i.qty)}</b></li>)}
       </ul>
       <p className="s-row"><span>Subtotal</span><span>{rupees(o.subtotal)}</span></p>
+      {o.prepaidDiscount > 0 && <p className="s-row"><span>Prepaid discount</span><span>−{rupees(o.prepaidDiscount)}</span></p>}
       {o.discount > 0 && <p className="s-row"><span>Discount</span><span>−{rupees(o.discount)}</span></p>}
       <p className="s-row"><span>Shipping</span><span>{o.shipping ? rupees(o.shipping) : 'Free'}</span></p>
       {o.codFee > 0 && <p className="s-row"><span>COD charges</span><span>{rupees(o.codFee)}</span></p>}
