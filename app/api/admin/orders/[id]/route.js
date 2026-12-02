@@ -3,6 +3,8 @@ import { route, json, readJson } from '@/lib/http';
 import { requireAdmin } from '@/lib/admin-auth';
 import { CheckoutError, paymentState, amountDue } from '@/lib/pricing';
 import { planAction } from '@/lib/order-actions';
+import { sendAddressConfirm } from '@/lib/whatsapp';
+import { visitorsForSessions } from '@/lib/visitors-load';
 import { emailShipped, emailDelivered, emailCancelled } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +21,8 @@ export const GET = route(async (req, { params }) => {
   const admin = await requireAdmin(req, 'orders');
   const o = await load((await params).id);
   const whatsapp = must(await db().from('whatsapp_events').select('status,error_code,error_text,created_at').eq('phone', o.phone).order('created_at', { ascending: false }).limit(10));
-  return json({ order: view(o), whatsapp, canDelete: admin.perms.includes('orders_delete') });
+  const visitor = o.session_id ? (await visitorsForSessions([o.session_id]).catch(() => new Map())).get(o.session_id) || null : null;
+  return json({ order: view(o), whatsapp, visitor, canDelete: admin.perms.includes('orders_delete') });
 });
 
 export const PATCH = route(async (req, { params }) => {
@@ -33,6 +36,12 @@ export const PATCH = route(async (req, { params }) => {
     const fresh = await load(o.id);
     const sent = o.status === 'pending_payment' ? false : await emailCancelled(fresh);
     return json({ order: view(fresh), emailed: sent });
+  }
+  if (body.action === 'confirm_address') {
+    if (['cancelled', 'refunded', 'delivered'].includes(o.status)) throw new CheckoutError('This order is closed.', 409);
+    await sendAddressConfirm(o.phone, { name: o.name, orderNumber: o.order_number, address: `${o.address}, near ${o.landmark}, ${o.city}, ${o.state} ${o.pincode}` });
+    const rows = must(await db().from('orders').update({ address_confirm_sent_at: new Date().toISOString() }).eq('id', o.id).select('*'));
+    return json({ order: view(rows[0]), emailed: null, whatsappSent: true });
   }
   const plan = planAction(o, body.action, body);
   // Only apply if nobody changed the status while this screen was open.

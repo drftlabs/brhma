@@ -60,8 +60,8 @@ test('payment wording never calls uncollected COD paid', () => {
 });
 test('every checkout field is required', () => {
   const empty = validateCustomer({});
-  assert.deepEqual(Object.keys(empty.errors).sort(), ['address', 'city', 'email', 'landmark', 'name', 'phone', 'pincode', 'state']);
-  assert.equal(validateCustomer({ name: 'Asha Rao', email: 'A@x.in', phone: '+91 98765 43210', pincode: '302001', address: '12 Station Road', landmark: 'Near park', city: 'Jaipur', state: 'Rajasthan' }).ok, true);
+  assert.deepEqual(Object.keys(empty.errors).sort(), ['area', 'city', 'email', 'house', 'landmark', 'name', 'phone', 'pincode', 'state']);
+  assert.equal(validateCustomer({ name: 'Asha Rao', email: 'A@x.in', phone: '+91 98765 43210', pincode: '302001', house: '12', area: 'Station Road', landmark: 'Near park', city: 'Jaipur', state: 'Rajasthan' }).ok, true);
   assert.equal(normalisePhone('09876543210'), '9876543210');
   assert.equal(validateCustomer({ phone: '5876543210' }).errors.phone !== undefined, true);
 });

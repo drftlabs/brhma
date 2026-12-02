@@ -2,6 +2,7 @@ import PageShell from '@/components/store/PageShell';
 import OrderView from '@/components/store/OrderView';
 import SuccessEffects from '@/components/store/SuccessEffects';
 import PurchasePixel from '@/components/store/PurchasePixel';
+import { ClarityOrder } from '@/components/store/Clarity';
 import { TrackLink } from '@/components/store/FooterLinks';
 import { db, hasSupabase } from '@/lib/supabase-admin';
 import { orderKey, safeEqual } from '@/lib/tokens';
@@ -28,6 +29,7 @@ export default async function Success({ searchParams }) {
   return (
     <PageShell title={confirmed ? 'Thank you. Your order is in.' : 'Confirming your payment.'}>
       <SuccessEffects confirmed={confirmed} />
+      {confirmed && <ClarityOrder orderNumber={order.order_number} />}
       {confirmed && <PurchasePixel orderNumber={order.order_number} total={order.total} items={order.items.map((i) => ({ id: i.slug, price: i.price, qty: i.qty }))} />}
       <p>{confirmed ? `We have sent the details to ${order.email}.` : 'This can take a minute. Do not pay again. This page checks automatically.'}</p>
       {confirmed ? <OrderView order={publicOrder(order)} /> : <p className="s-card">Order {order.order_number}</p>}

@@ -1,6 +1,7 @@
 import StoreProvider from '@/components/store/StoreProvider';
 import Analytics from '@/components/store/Analytics';
 import MetaPixel from '@/components/store/MetaPixel';
+import Clarity from '@/components/store/Clarity';
 import { getPublicSettings } from '@/lib/settings';
 import { getProducts } from '@/lib/catalogue';
 import { getPolicies } from '@/lib/legal';
@@ -14,9 +15,10 @@ export default async function StoreLayout({ children }) {
   const [settings, products, policies] = await Promise.all([getPublicSettings(), getProducts(), getPolicies()]);
   const menu = products.map((p) => ({ slug: p.k, name: p.n, element: p.el }));
   return (
-    <StoreProvider settings={settings} menu={menu} policies={policies}>
+    <StoreProvider settings={settings} menu={menu} policies={policies} googleOn={Boolean(process.env.GOOGLE_MAPS_API_KEY)}>
       <Analytics />
       <MetaPixel />
+      <Clarity />
       {children}
     </StoreProvider>
   );

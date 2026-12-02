@@ -9,7 +9,7 @@ import { buildDashboard } from '@/lib/dashboard-report';
 
 export const dynamic = 'force-dynamic';
 const ORDER_COLS = 'id,order_number,name,created_at,status,stage,total,amount_paid,payment_method,items,session_id,cod_collected_at,due_now';
-const FULL_COLS = ORDER_COLS + ',email,phone,city,state,subtotal,discount_code,discount_amount,shipping,cod_fee,stage_times,shipped_at,delivered_at';
+const FULL_COLS = ORDER_COLS + ',email,phone,city,state,subtotal,discount_code,discount_amount,prepaid_discount,shipping,cod_fee,stage_times,shipped_at,delivered_at';
 const count = async (q) => { const { count: n, error } = await q; if (error) throw new Error(error.message); return n || 0; };
 
 /** Orders for one period, plus visit totals from the database when 007 has been run. */

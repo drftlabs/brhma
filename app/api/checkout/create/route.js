@@ -9,12 +9,15 @@ import { readOtpToken } from '@/lib/tokens';
 import { confirmOrder } from '@/lib/orders';
 import { successUrl } from '@/lib/email';
 import { currentUser } from '@/lib/supabase-server';
+import { checkAddress } from '@/lib/address-check';
 
 export const dynamic = 'force-dynamic';
 
 export const POST = route(async (req) => {
   await limit('create:' + clientIp(req), 20, 600);
   const body = await readJson(req);
+  // A page opened before the address update still sends one address line.
+  if (body.customer && body.customer.address !== undefined && body.customer.house === undefined) throw new CheckoutError('The checkout was just updated. Please reload this page and try again.', 409);
   const { data: c, errors, ok } = validateCustomer(body.customer);
   if (!ok) throw new CheckoutError('Please check the highlighted fields.', 422, { fields: errors });
   const method = body.method === 'cod' ? 'cod' : 'online';
@@ -26,6 +29,15 @@ export const POST = route(async (req) => {
   if (Number.isFinite(body.expectedTotal) && body.expectedTotal !== t.total) throw new CheckoutError('Prices or charges changed. Please check the new total.', 409, { totals: t });
 
   const pureCod = method === 'cod' && t.due_now === 0;
+
+  // Address check before anything is claimed. The WhatsApp code below is what verifies the phone for cash on delivery.
+  const geo = body.customer || {};
+  const check = checkAddress(
+    { ...c, method, phoneVerified: pureCod ? Boolean(commerce.cod_otp_required) : true, geo: { lat: geo.lat, lon: geo.lon, source: geo.addressSource, googlePin: geo.googlePin } },
+    { blockedPins: commerce.blocked_pins, codOffPins: commerce.cod_off_pins, codOnPins: commerce.cod_on_pins },
+  );
+  if (check.result === 'block') throw new CheckoutError('Please check the highlighted fields.', 422, { fields: check.blocks });
+  if (check.result === 'flag' && method === 'cod' && commerce.prepaid_if_flagged) throw new CheckoutError('We could not fully check this address for cash on delivery. Please pay online, or check your address.', 422, { prepaidOnly: true });
   let otp = null;
   if (pureCod && commerce.cod_otp_required) {
     otp = readOtpToken(body.otpToken, c.phone);
@@ -41,8 +53,12 @@ export const POST = route(async (req) => {
     const number = must(await db().rpc('next_order_number', { p_prefix: commerce.order_prefix }));
     const user = await currentUser().catch(() => null);
     order = must(await db().from('orders').insert({
-      order_number: number, user_id: user?.id || null, ...c, items: lines,
-      subtotal: t.subtotal, discount_code: discount?.code || null, discount_amount: t.discount_amount, shipping: t.shipping, cod_fee: t.cod_fee, total: t.total,
+      order_number: number, user_id: user?.id || null,
+      name: c.name, email: c.email, phone: c.phone, address: c.address, landmark: c.landmark, pincode: c.pincode, city: check.city, state: check.state,
+      latitude: check.geo.lat, longitude: check.geo.lon, address_source: check.geo.source, google_pin: check.geo.googlePin || null,
+      address_check_result: check.result, address_check_reasons: check.reasons.map((r) => ({ code: r.code, text: r.text, soft: r.soft })),
+      items: lines,
+      subtotal: t.subtotal, discount_code: discount?.code || null, discount_amount: t.discount_amount, prepaid_discount: t.prepaid_discount, shipping: t.shipping, cod_fee: t.cod_fee, total: t.total,
       due_now: t.due_now, payment_method: method, status: 'pending_payment', stage: 'placed', stage_times: { placed: new Date().toISOString() },
       session_id: String(body.sessionId || '').slice(0, 64) || null,
     }).select('*').single());

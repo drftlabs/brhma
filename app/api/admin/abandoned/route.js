@@ -3,6 +3,7 @@ import { route, json, readJson } from '@/lib/http';
 import { requireAdmin } from '@/lib/admin-auth';
 import { CheckoutError } from '@/lib/pricing';
 import { emailReminder } from '@/lib/email';
+import { visitorsForSessions } from '@/lib/visitors-load';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,8 @@ export const GET = route(async (req) => {
   // A checkout counts as abandoned after 30 quiet minutes.
   const cutoff = new Date(Date.now() - 30 * 60e3).toISOString();
   const rows = must(await db().from('checkouts').select('*').is('recovered_order_id', null).lt('updated_at', cutoff).order('updated_at', { ascending: false }).limit(300));
-  return json({ rows });
+  const visitors = await visitorsForSessions(rows.map((r) => r.session_id)).catch(() => new Map());
+  return json({ rows: rows.map((r) => ({ ...r, visitor: visitors.get(r.session_id) || null })) });
 });
 export const POST = route(async (req) => {
   await requireAdmin(req, 'abandoned');

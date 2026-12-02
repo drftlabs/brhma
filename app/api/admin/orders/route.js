@@ -15,5 +15,5 @@ export const GET = route(async (req) => {
   q = orderFilters(q, p);
   const { data, error, count } = await q;
   if (error) throw new Error(error.message);
-  return json({ rows: data.map((o) => ({ id: o.id, order_number: o.order_number, created_at: o.created_at, name: o.name, city: o.city, phone: o.phone, total: o.total, status: o.status, stage: o.stage, payment: paymentState(o), due: amountDue(o), items: o.items.reduce((s, i) => s + i.qty, 0), flag: /SHORTFALL/.test(o.notes || '') })), count, pageSize: SIZE });
+  return json({ rows: data.map((o) => ({ id: o.id, order_number: o.order_number, created_at: o.created_at, name: o.name, city: o.city, phone: o.phone, total: o.total, status: o.status, stage: o.stage, payment: paymentState(o), due: amountDue(o), items: o.items.reduce((s, i) => s + i.qty, 0), flag: /SHORTFALL/.test(o.notes || ''), addressFlag: o.address_check_result === 'flag' })), count, pageSize: SIZE });
 });
