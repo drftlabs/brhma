@@ -23,3 +23,10 @@ Live Razorpay and Supabase checkout. Tested locally: 102 unit tests, build, migr
 
 ## Lifestyle photos (added later the same day)
 - 15 lifestyle photos (3 per tee: back, side, front) are in the product gallery of each tee (front, back, then the three) and in the home page gallery, which now shows 14 photos with all three lines. They are also in migration 013 (re-run is safe; if 013 was already run before this version, products are not overwritten, so add the photos in Admin > Products or delete the five tee rows and run 013 again).
+
+## Changes on 5 Dec afternoon
+- Combo box is shorter: "Slipstream tee and cargo joggers at 20% off", small thumbnails, "Total price of tee and joggers", "Price after 20% discount", then Add the bundle / Buy now. The long discount line is gone. The "Matching ..." card under Buy now is removed on all product pages.
+- Home page: tiles and the scroll rows now run Cargos, T-shirts, Hoodies. The T-shirts tile uses a lifestyle photo (orbit-tee-life-3). Each tile opens a collection page: /collections/cargos, /collections/t-shirts, /collections/hoodies, with all five pieces; the whole card is a link.
+- Checkout: the WhatsApp reminder checkbox is removed. Order updates and the one unfinished-checkout reminder now always go on WhatsApp for everyone who enters a phone number. The Terms line already mentions WhatsApp messages.
+- Checkout order summary: a minus button on each line removes it. Removing one half of an element combo removes both.
+- Home tiles now show the lowest price of each line ("From ₹2,100" etc.), read from the live catalogue, so edits in Admin show after the cache refreshes (about a minute).

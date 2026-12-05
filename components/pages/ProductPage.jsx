@@ -184,7 +184,7 @@ const act = this.props.actions; const price = d.priceText;
 // The element combo is always a cargo jogger plus its hoodie or its tee. A cargo page shows both combos, tee first.
 const jogger = d.kind === 'jogger' ? d : D.find((x) => x.k === d.pairK && x.kind === 'jogger');
 const mates = d.kind === 'jogger' ? ['tee', 'hoodie'].map((kd) => D.find((x) => x.kind === kd && x.pairK === d.k)).filter(Boolean) : jogger ? [d] : [];
-const NOUN = { hoodie: ['pocket hoodie', 'Hoodie size'], tee: ['heavyweight tee', 'Tee size'], jogger: ['cargo joggers', 'Cargo joggers size'] };
+const NOUN = { hoodie: ['hoodie', 'Hoodie size'], tee: ['tee', 'Tee size'], jogger: ['cargo joggers', 'Cargo joggers size'] };
 const comboChips = (p, key, id) => sortedSizes(p.sizes).map((v) => { const cur = this.state.sz[key]; const out = (Number(p.sizes[v]) || 0) < 1; return { v, off: out, on: cur === v, pick: () => this.setState((st) => ({ sz: { ...st.sz, [key]: v }, cn: { ...st.cn, [id]: '' } })), style: chip(cur === v) + (out ? ';opacity:.35;text-decoration:line-through' : '') }; });
 const piece = (p, key, id) => ({ n: p.short + ' ' + NOUN[p.kind][0], img: p.img, tint: p.tint, href: '/products/' + p.k, price: p.priceText, chips: comboChips(p, key, id), what: NOUN[p.kind][1] });
 const combos = jogger ? mates.map((m) => {
@@ -196,15 +196,13 @@ const combos = jogger ? mates.map((m) => {
     if (!os || !js) return say(!os && !js ? `Choose both sizes: the ${id === 'tee' ? 'tee' : 'hoodie'} and the cargo joggers.` : !os ? `Choose the ${id === 'tee' ? 'tee' : 'hoodie'} size.` : 'Choose the cargo joggers size.');
     if (buy) act.buyBundle(m, os, jogger, js); else act.addBundle(m, os, jogger, js);
   };
-  return { id, name: m.short, pair: ' ' + (id === 'tee' ? 'tee' : 'hoodie') + ' and cargo joggers together. ', other: piece(m, ok, id), jog: piece(jogger, jk, id), sum: rupees(sum), off: rupees(off), total: rupees(sum - off), pct: BUNDLE_PERCENT, note: this.state.cn[id] || '', add: () => go(false), buy: () => go(true) };
+  return { id, name: m.short, word: id === 'tee' ? 'tee' : 'hoodie', pair: ' ' + (id === 'tee' ? 'tee' : 'hoodie') + ' and cargo joggers together. ', other: piece(m, ok, id), jog: piece(jogger, jk, id), sum: rupees(sum), off: rupees(off), total: rupees(sum - off), pct: BUNDLE_PERCENT, note: this.state.cn[id] || '', add: () => go(false), buy: () => go(true) };
 }) : [];
-// Pieces that go with this one, shown under Buy now.
-const matches = (d.kind === 'jogger' ? mates : jogger ? [jogger] : []).map((x) => ({ href: '/products/' + x.k, img: x.img, tint: x.tint, label: d.kind === 'jogger' ? (x.kind === 'tee' ? 'Matching tee' : 'Matching hoodie') : 'Matching cargo joggers', name: x.n, price: x.priceText }));
 return {
 ...this.menuVals(),
 k: d.k, isHoodie: d.kind === 'hoodie', isTee, heroFront: front, full: d.full, short: d.short,
 markSize: 'min(' + Math.min(26, 124 / d.short.length).toFixed(1) + 'vw,' + Math.round(Math.min(300, 1500 / d.short.length)) + 'px)',
-matches, combos,
+combos,
 slides: slides, edition: d.edition, pocket: d.pocket,
 img: d.img, ...Object.fromEntries(d.d.map((s, n) => ['g' + (n + 1), s])), ...Object.fromEntries(d.alt.map((t, n) => ['a' + (n + 1), d.full + ', ' + t])), tint: d.tint, name: d.n, el: d.el, hi: d.hi, hitag: d.hitag, line: d.line, line2: d.line2, slogan: d.slogan, story: d.story_pd, accent: d.c, about0: d.about[0], about1: d.about[1],
 kicker: 'Drop 01 · ' + d.no + ' · ' + d.el,
@@ -346,28 +344,7 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                 <button type={"button"} onClick={v.buyNow} style={{"width": "100%", "marginTop": "6px", "border": "0", "background": v.pocket, "color": "#FFFFFF", "minHeight": "48px", "borderRadius": "99px", "fontSize": "11px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                   {"Buy now"}
                 </button>
-                {(v.matches || []).map((mt) => (
-                  <a key={mt.href} href={mt.href} aria-label={`${mt.label}: ${mt.name}`} style={css(`display:flex;align-items:center;gap:14px;margin-top:14px;padding:10px 14px 10px 10px;border:1px solid #CFCBC2;border-radius:18px;color:#141416;background:#F2EFE8`)}>
-                    <span style={css(`flex:0 0 64px;width:64px;height:80px;border-radius:12px;overflow:hidden;background:${mt.tint}`)}>
-                      <img src={mt.img} alt={""} style={{"display": "block", "width": "100%", "height": "100%", "objectFit": "cover", "objectPosition": "50% 28%"}} />
-                    </span>
-                    <span style={{"flex": "1", "minWidth": "0"}}>
-                      <span style={{"display": "block", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                        {mt.label}
-                      </span>
-                      <span style={{"display": "block", "marginTop": "4px", "fontSize": "15px", "lineHeight": "1.4"}}>
-                        {mt.name}
-                      </span>
-                      <span style={{"display": "block", "fontSize": "13px", "color": "#4A4945"}}>
-                        {mt.price}
-                      </span>
-                    </span>
-                    <svg viewBox={"0 0 24 24"} width={"22"} height={"22"} aria-hidden={"true"} style={{"flex": "0 0 22px", "fill": "none", "stroke": "currentColor", "strokeWidth": "1.5", "strokeLinecap": "round", "strokeLinejoin": "round"}}>
-                      <path d={"M5 12h14M13 6l6 6-6 6"} />
-                    </svg>
-                  </a>
-                ))}
-                <div style={{"marginTop": "20px", "paddingTop": "16px", "borderTop": "1px solid #CFCBC2"}}>
+                                <div style={{"marginTop": "20px", "paddingTop": "16px", "borderTop": "1px solid #CFCBC2"}}>
                   <h2 style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                     {"The piece"}
                   </h2>
@@ -398,22 +375,20 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                     <h2 style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                       {"Buy the element combo"}
                     </h2>
-                    <p style={{"margin": "6px 0 0", "fontSize": "14px", "lineHeight": "1.6", "color": "#4A4945"}}>
-                      {cb.name}{cb.pair}{cb.pct}{"% off both, applied automatically."}
+                    <p style={{"margin": "4px 0 0", "fontSize": "15px", "lineHeight": "1.5"}}>
+                      {cb.name}{" "}{cb.word}{" and cargo joggers at "}{cb.pct}{"% off"}
                     </p>
                     <div style={{"display": "grid", "gridTemplateColumns": "1fr 1fr", "gap": "12px", "marginTop": "14px"}}>
                     <div style={{"minWidth": "0"}}>
-                      <a href={cb.other.href} style={{"display": "block", "color": "inherit"}}>
-                        <span style={css(`display:block;overflow:hidden;border-radius:14px;background:${cb.other.tint}`)}>
+                      <a href={cb.other.href} style={{"display": "flex", "alignItems": "center", "gap": "10px", "color": "inherit"}}>
+                        <span style={css(`flex:0 0 46px;overflow:hidden;border-radius:10px;background:${cb.other.tint}`)}>
                           <img src={cb.other.img} alt={cb.other.n} loading={"lazy"} style={{"display": "block", "width": "100%", "aspectRatio": "4/5", "objectFit": "cover"}} />
                         </span>
-                        <span style={{"display": "block", "marginTop": "8px", "fontSize": "13px", "lineHeight": "1.4"}}>
+                        <span style={{"display": "block", "minWidth": "0", "fontSize": "13px", "lineHeight": "1.4"}}>
                           {cb.other.n}
+                          <span style={{"display": "block", "color": "#4A4945"}}>{cb.other.price}</span>
                         </span>
                       </a>
-                      <span style={{"display": "block", "fontSize": "13px", "color": "#4A4945"}}>
-                        {cb.other.price}
-                      </span>
                       <p style={{"margin": "10px 0 0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".22em", "textTransform": "uppercase"}}>
                         {cb.other.what}
                       </p>
@@ -428,17 +403,15 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                       </div>
                     </div>
                     <div style={{"minWidth": "0"}}>
-                      <a href={cb.jog.href} style={{"display": "block", "color": "inherit"}}>
-                        <span style={css(`display:block;overflow:hidden;border-radius:14px;background:${cb.jog.tint}`)}>
+                      <a href={cb.jog.href} style={{"display": "flex", "alignItems": "center", "gap": "10px", "color": "inherit"}}>
+                        <span style={css(`flex:0 0 46px;overflow:hidden;border-radius:10px;background:${cb.jog.tint}`)}>
                           <img src={cb.jog.img} alt={cb.jog.n} loading={"lazy"} style={{"display": "block", "width": "100%", "aspectRatio": "4/5", "objectFit": "cover"}} />
                         </span>
-                        <span style={{"display": "block", "marginTop": "8px", "fontSize": "13px", "lineHeight": "1.4"}}>
+                        <span style={{"display": "block", "minWidth": "0", "fontSize": "13px", "lineHeight": "1.4"}}>
                           {cb.jog.n}
+                          <span style={{"display": "block", "color": "#4A4945"}}>{cb.jog.price}</span>
                         </span>
                       </a>
-                      <span style={{"display": "block", "fontSize": "13px", "color": "#4A4945"}}>
-                        {cb.jog.price}
-                      </span>
                       <p style={{"margin": "10px 0 0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".22em", "textTransform": "uppercase"}}>
                         {cb.jog.what}
                       </p>
@@ -455,15 +428,11 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                     </div>
                     <div style={{"marginTop": "16px", "paddingTop": "12px", "borderTop": "1px solid #CFCBC2", "fontSize": "14px", "lineHeight": "1.9"}}>
                       <p style={{"margin": "0", "display": "flex", "justifyContent": "space-between"}}>
-                        <span>{"Selling price of both"}</span>
+                        <span>{"Total price of "}{cb.word}{" and joggers"}</span>
                         <span>{cb.sum}</span>
                       </p>
-                      <p style={{"margin": "0", "display": "flex", "justifyContent": "space-between"}}>
-                        <span>{"Combo discount ("}{cb.pct}{"%)"}</span>
-                        <span>{"−"}{cb.off}</span>
-                      </p>
                       <p style={{"margin": "0", "display": "flex", "justifyContent": "space-between", "fontSize": "18px", "fontWeight": "500"}}>
-                        <span>{"Combo price"}</span>
+                        <span>{"Price after "}{cb.pct}{"% discount"}</span>
                         <span>{cb.total}</span>
                       </p>
                     </div>
@@ -475,9 +444,11 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                         {"Buy now"}
                       </button>
                     </div>
-                    <p role={"status"} style={{"margin": "8px 0 0", "minHeight": "20px", "fontSize": "13px", "lineHeight": "1.7", "color": "#4A4945"}}>
-                      {cb.note || "The discount applies to these two pieces only. Anything else in your bag is charged at its own price."}
-                    </p>
+                    {cb.note ? (
+                      <p role={"status"} style={{"margin": "8px 0 0", "fontSize": "13px", "lineHeight": "1.7", "color": "#4A4945"}}>
+                        {cb.note}
+                      </p>
+                    ) : null}
                   </section>
                 ))}
               </div>

@@ -160,12 +160,13 @@ const five = (kind) => {
 };
 const rail = (kind) => D.filter((x) => x.kind === kind).map((x) => ({ href: '/products/' + x.k, tint: x.tint, img: x.img, alt: x.full + ' worn by a model', n: x.short, price: x.priceText, sub: x.el + '. ' + x.line }));
 const firstOf = (kind) => D.find((x) => x.kind === kind) || first;
-const tile = (kind) => { const x = firstOf(kind); return { href: '/products/' + x.k, tint: x.tint, price: x.priceText }; };
+const COLL = { hoodie: '/collections/hoodies', tee: '/collections/t-shirts', jogger: '/collections/cargos' };
+const tile = (kind) => { const x = firstOf(kind); const low = Math.min(...D.filter((y) => y.kind === kind).map((y) => y.price)); return { href: COLL[kind], tint: x.tint, price: 'From ' + (D.find((y) => y.kind === kind && y.price === low) || x).priceText }; };
 return {
 ...this.menuVals(), bag: this.props.cartCount,
 showBag: () => this.props.actions.openBag(),
-fives: ['hoodie', 'tee', 'jogger'].filter((k) => D.some((x) => x.kind === k)).map(five),
-rails: ['hoodie', 'tee', 'jogger'].filter((k) => D.some((x) => x.kind === k)).map((kind) => ({ kind, items: rail(kind) })),
+fives: ['jogger', 'tee', 'hoodie'].filter((k) => D.some((x) => x.kind === k)).map(five),
+rails: ['jogger', 'tee', 'hoodie'].filter((k) => D.some((x) => x.kind === k)).map((kind) => ({ kind, items: rail(kind) })),
 tiles: { hoodie: tile('hoodie'), tee: tile('tee'), jogger: tile('jogger') },
 shots: this.props.shots,
 onScroll: (e) => this.move(e.currentTarget, K, G),
@@ -280,7 +281,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
               {lines(t.pair_title)}
             </h2>
             <div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit,minmax(min(100%,300px),1fr))", "gap": "14px", "marginTop": "26px"}}>
-              {[['hoodie', t.pair_hoodie_label, t.pair_hoodie_text, t.pair_hoodie_button, t.pair_hoodie_photo, t.pair_hoodie_photo_alt], ['tee', t.pair_tee_label, t.pair_tee_text, t.pair_tee_button, t.pair_tee_photo, t.pair_tee_photo_alt], ['jogger', t.pair_cargo_label, t.pair_cargo_text, t.pair_cargo_button, t.pair_cargo_photo, t.pair_cargo_photo_alt]].filter(([kind]) => v.tiles[kind] && v.fives.some((f) => f.kind === kind)).map(([kind, label, text, button, photo, alt]) => (
+              {[['jogger', t.pair_cargo_label, t.pair_cargo_text, t.pair_cargo_button, t.pair_cargo_photo, t.pair_cargo_photo_alt], ['tee', t.pair_tee_label, t.pair_tee_text, t.pair_tee_button, t.pair_tee_photo, t.pair_tee_photo_alt], ['hoodie', t.pair_hoodie_label, t.pair_hoodie_text, t.pair_hoodie_button, t.pair_hoodie_photo, t.pair_hoodie_photo_alt]].filter(([kind]) => v.tiles[kind] && v.fives.some((f) => f.kind === kind)).map(([kind, label, text, button, photo, alt]) => (
                 <a key={kind} href={v.tiles[kind].href} data-frame={"1"} style={{"position": "relative", "display": "block", "overflow": "hidden", "borderRadius": "20px", "background": v.tiles[kind].tint, "color": "#F2EFE8", "aspectRatio": "4/5"}}>
                   <img data-lum={"1"} src={photo} alt={alt} loading={"lazy"} style={{"position": "absolute", "inset": "0", "width": "100%", "height": "100%", "objectFit": "cover", "objectPosition": "50% 30%"}} />
                   <span aria-hidden={"true"} style={{"position": "absolute", "inset": "0", "background": "linear-gradient(180deg,rgba(20,20,22,0) 45%,rgba(20,20,22,.78))"}} />
@@ -289,7 +290,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                       {label}
                     </span>
                     <span style={{"display": "block", "marginTop": "6px", "fontSize": "14px", "lineHeight": "1.6", "color": "#E4E1D8"}}>
-                      {text}
+                      {text}{" "}<b style={{"fontWeight": "500", "color": "#F2EFE8", "whiteSpace": "nowrap"}}>{v.tiles[kind].price}</b>
                     </span>
                     <span style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "marginTop": "14px", "minHeight": "46px", "padding": "0 28px", "borderRadius": "99px", "background": "#F2EFE8", "color": "#141416", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                       {button}

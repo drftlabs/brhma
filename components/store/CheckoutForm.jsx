@@ -34,7 +34,7 @@ function Field({ id, label, error, children }) {
 }
 
 export default function CheckoutForm() {
-  const { cart, ready, settings, clear, actions, googleOn } = useStore();
+  const { cart, ready, settings, clear, actions, googleOn, remove, lineKey } = useStore();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [method, setMethod] = useState('online');
@@ -42,7 +42,8 @@ export default function CheckoutForm() {
   const [codeInput, setCodeInput] = useState('');
   const [code, setCode] = useState('');
   const [codeMessage, setCodeMessage] = useState('');
-  const [waOptin, setWaOptin] = useState(false);
+  // Order updates and the one reminder if checkout is left unfinished always come on WhatsApp, so there is no checkbox.
+  const waOptin = true;
   // The WhatsApp cart reminder opens checkout with its discount code ready.
   useEffect(() => { const c = new URLSearchParams(location.search).get('code'); if (c) setCode(c.trim().toUpperCase().slice(0, 40)); }, []);
   const [quote, setQuote] = useState(null);
@@ -99,7 +100,7 @@ export default function CheckoutForm() {
     if (!cart.length || (!isEmail(form.email) && !isPhone(form.phone))) return undefined;
     const t = setTimeout(() => api('/api/checkout/abandoned', { sessionId: sessionId(), name: form.name, email: form.email, phone: form.phone, cart: toCartPayload(cart), whatsappOptin: waOptin }), 2000);
     return () => clearTimeout(t);
-  }, [form.name, form.email, form.phone, bagKey, waOptin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [form.name, form.email, form.phone, bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = quote ? (method === 'cod' && quote.cod ? quote.cod : quote.online) : null;
 
@@ -186,7 +187,6 @@ export default function CheckoutForm() {
         <Field id="co-phone" label="Phone number" error={errors.phone}>
           <div className="s-prefix"><span>+91</span><input id="co-phone" name="phone" data-clarity-unmask="True" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} aria-invalid={Boolean(errors.phone)} required /></div>
         </Field>
-        <label className="s-optin"><input type="checkbox" checked={waOptin} onChange={(e) => setWaOptin(e.target.checked)} /> <span>WhatsApp me a reminder, with a discount, if I don't finish this order. Order updates are sent either way.</span></label>
         <AddressFields form={form} patch={patch} errors={errors} clearError={clearError} google={Boolean(googleOn)} geo={geo} setGeo={setGeo} onPinInfo={setPinInfo} />
       </fieldset>
 
@@ -203,7 +203,11 @@ export default function CheckoutForm() {
       <fieldset>
         <legend>Order summary</legend>
         <ul className="s-mini" data-clarity-unmask="True">
-          {(quote?.lines || cart).map((l) => <li key={l.productId + l.size + (l.bundle || '')}><img src={l.image} alt="" /><span>{l.name}<small>Size {l.size} × {l.qty}{l.bundle ? ' · element combo' : ''}</small></span><b>{rupees(l.price * l.qty)}</b></li>)}
+          {(quote?.lines || cart).map((l) => {
+            const mine = cart.find((c) => c.productId === l.productId && c.size === l.size && (c.bundle || '') === (l.bundle || ''));
+            return <li key={l.productId + l.size + (l.bundle || '')}><img src={l.image} alt="" /><span>{l.name}<small>Size {l.size} × {l.qty}{l.bundle ? ' · element combo' : ''}</small></span><b>{rupees(l.price * l.qty)}</b>
+              {mine && <button type="button" className="s-rm" aria-label={(l.bundle ? 'Remove the element combo, ' : 'Remove ') + l.name} title={l.bundle ? 'Removes both pieces of the combo' : 'Remove'} onClick={() => remove(lineKey(mine))}>−</button>}</li>;
+          })}
         </ul>
         {totals && (
           <div data-clarity-unmask="True">
