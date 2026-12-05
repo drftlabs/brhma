@@ -1,6 +1,6 @@
 [
  {
-  "name": "Orbit",
+  "name": "Orbit Cargo Joggers",
   "slug": "orbit",
   "sku": "BR-D01-01",
   "price": 3100,
@@ -21,7 +21,7 @@
    "32": 0,
    "34": 0,
    "36": 0,
-  "38": 0
+   "38": 0
   },
   "colors": [],
   "tags": [
@@ -93,11 +93,13 @@
    "fabric": "14 oz cotton duck canvas, about 470 GSM, enzyme and garment washed. To be confirmed on the sample.",
    "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Fasten snaps, zips and flaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
    "edition": "Limited drop · Only 100 pieces",
-   "pocket": "#8774BF"
+   "pocket": "#8774BF",
+   "line": "jogger",
+   "pair": "orbit-hoodie"
   }
  },
  {
-  "name": "Slipstream",
+  "name": "Slipstream Cargo Joggers",
   "slug": "slipstream",
   "sku": "BR-D01-02",
   "price": 3100,
@@ -118,7 +120,7 @@
    "32": 0,
    "34": 0,
    "36": 0,
-  "38": 0
+   "38": 0
   },
   "colors": [],
   "tags": [
@@ -190,11 +192,13 @@
    "fabric": "14 oz cotton duck canvas, about 470 GSM, enzyme and garment washed. To be confirmed on the sample.",
    "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Fasten snaps, zips and flaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
    "edition": "Limited drop · Only 100 pieces",
-   "pocket": "#619FC8"
+   "pocket": "#619FC8",
+   "line": "jogger",
+   "pair": "slipstream-hoodie"
   }
  },
  {
-  "name": "Ember",
+  "name": "Ember Cargo Joggers",
   "slug": "ember",
   "sku": "BR-D01-03",
   "price": 3100,
@@ -215,7 +219,7 @@
    "32": 0,
    "34": 0,
    "36": 0,
-  "38": 0
+   "38": 0
   },
   "colors": [],
   "tags": [
@@ -287,11 +291,13 @@
    "fabric": "14 oz cotton duck canvas, about 470 GSM, enzyme and garment washed. To be confirmed on the sample.",
    "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Fasten snaps, zips and flaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
    "edition": "Limited drop · Only 100 pieces",
-   "pocket": "#F15910"
+   "pocket": "#F15910",
+   "line": "jogger",
+   "pair": "ember-hoodie"
   }
  },
  {
-  "name": "Tide",
+  "name": "Tide Cargo Joggers",
   "slug": "tide",
   "sku": "BR-D01-04",
   "price": 3100,
@@ -312,7 +318,7 @@
    "32": 0,
    "34": 0,
    "36": 0,
-  "38": 0
+   "38": 0
   },
   "colors": [],
   "tags": [
@@ -384,11 +390,13 @@
    "fabric": "14 oz cotton duck canvas, about 470 GSM, enzyme and garment washed. To be confirmed on the sample.",
    "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Fasten snaps, zips and flaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
    "edition": "Limited drop · Only 100 pieces",
-   "pocket": "#295FC3"
+   "pocket": "#295FC3",
+   "line": "jogger",
+   "pair": "tide-hoodie"
   }
  },
  {
-  "name": "Terrain",
+  "name": "Terrain Cargo Joggers",
   "slug": "terrain",
   "sku": "BR-D01-05",
   "price": 3100,
@@ -409,7 +417,7 @@
    "32": 0,
    "34": 0,
    "36": 0,
-  "38": 0
+   "38": 0
   },
   "colors": [],
   "tags": [
@@ -481,7 +489,939 @@
    "fabric": "14 oz cotton duck canvas, about 470 GSM, enzyme and garment washed. To be confirmed on the sample.",
    "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Fasten snaps, zips and flaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
    "edition": "Limited drop · Only 100 pieces",
-   "pocket": "#C97F43"
+   "pocket": "#C97F43",
+   "line": "jogger",
+   "pair": "terrain-hoodie"
+  }
+ },
+ {
+  "name": "Orbit Pocket Hoodie",
+  "slug": "orbit-hoodie",
+  "sku": "BR-D01-HD-ORB",
+  "price": 3499,
+  "sort_order": 6,
+  "images": [
+   "/products/orbit-hoodie-1.jpg"
+  ],
+  "extra_images": [
+   "/products/orbit-hoodie-2.jpg",
+   "/products/orbit-hoodie-3.jpg",
+   "/products/orbit-hoodie-4.jpg",
+   "/products/orbit-hoodie-5.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "Ink black, cut boxy with a dropped shoulder and a wide sleeve. At the front, a large periwinkle pouch pocket with two slanted hand entries, held by accent bar tacks and rivets. Above it, five small planets are embroidered on the left chest, four periwinkle and one lime. A small closed flap pocket on the right chest carries a gunmetal button engraved with the element symbol.\n\nOn the left sleeve, NO over LIMIT in small off-white embroidery sits above a curved orbit seam with periwinkle piping, ending in a lime satellite tack at the elbow. Five lime French-knot stars follow down the forearm. On the right sleeve, a small five-arc ring sits above BRHMA with its upper-right arc in periwinkle, and five gunmetal snaps run down a tonal forearm placket.\n\nA woven patch on the left hem reads AKASHA 01, and the hood brim follows the orbit seam with a lime tack. From behind, only BRHMA, small, in off-white under the hood. Wear it, and make your own space.",
+  "details": [
+   "Fit: Boxy, with a dropped shoulder, a wide sleeve and the hem at the hip.",
+   "Hood and neck: Hooded, with a slim placket of three small flat buttons. Accent running stitch on the neckline and both shoulder seams. Near-black flat drawcords with gunmetal eyelets and tips.",
+   "Pockets: A large periwinkle pouch pocket with two slanted hand entries, accent bar tacks and rivets. A small closed flap pocket on the right chest.",
+   "Detailing: Embroidered slogan, five-arc ring and five-planet mark. Woven AKASHA 01 patch on the left hem, a woven periwinkle tab on the left cuff and three short bar tacks on each cuff.",
+   "On the sleeve: No limit."
+  ],
+  "content": {
+   "no": "01",
+   "element": "Space",
+   "hindi": "आकाश",
+   "hindi_tagline": "अपनी जगह खुद बनाओ।",
+   "slogan": "No limit.",
+   "accent": "#9D8BFF",
+   "tint": "#D9CFCE",
+   "tagline": "Make your own space.",
+   "tagline2": "Where your next chapter takes shape.",
+   "intro": "Space comes before everything. Before a shape, a sound or a first step, there has to be room for it.",
+   "piece": [
+    "We created the Orbit hoodie for the one who makes room before anyone asks. We started in ink black and gave it a periwinkle pouch, a curved seam that circles the elbow like a path of its own, and a lime point that marks where it turns.",
+    "We drew it from Akasha, space, the room where everything begins. Five small planets sit on the chest, four periwinkle and one lime. Wear it, and make your own space."
+   ],
+   "zooms": [
+    [
+     "The orbit seam",
+     0.78,
+     0.4,
+     2.4,
+     "A curved seam with periwinkle piping circles the elbow and ends in a lime satellite tack. Five lime French-knot stars follow down the forearm."
+    ],
+    [
+     "Five planets",
+     0.64,
+     0.25,
+     2.9,
+     "We embroidered five small planets on the chest, four periwinkle and one lime. One orbit, entirely yours."
+    ],
+    [
+     "The pouch",
+     0.5,
+     0.55,
+     2.1,
+     "A large periwinkle pouch with two slanted hand entries, held with accent bar tacks and rivets."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, hood up",
+    "side view, hood down",
+    "walking, hood down",
+    "hood up, hand in pocket"
+   ],
+   "gallery_labels": [
+    "On you",
+    "From behind",
+    "Turning",
+    "In motion",
+    "Hood up"
+   ],
+   "fabric": "Heavyweight brushed-back cotton fleece, planned. Fibre and weight are to be confirmed on the sample.",
+   "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Close the buttons and snaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry flat in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#8774BF",
+   "line": "hoodie",
+   "pair": "orbit"
+  }
+ },
+ {
+  "name": "Slipstream Pocket Hoodie",
+  "slug": "slipstream-hoodie",
+  "sku": "BR-D01-HD-SLP",
+  "price": 3499,
+  "sort_order": 7,
+  "images": [
+   "/products/slipstream-hoodie-1.jpg"
+  ],
+  "extra_images": [
+   "/products/slipstream-hoodie-2.jpg",
+   "/products/slipstream-hoodie-3.jpg",
+   "/products/slipstream-hoodie-4.jpg",
+   "/products/slipstream-hoodie-5.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "Dark storm slate, cut boxy with a dropped shoulder and a wide sleeve. At the front, a large sky-blue pouch pocket with two slanted hand entries, accent bar tacks and rivets. On the left chest, five broken wind lines drift to the right, four in sky blue and one in coral. A small closed flap pocket on the right chest carries a matte silver button engraved with the element symbol.\n\nOn the left sleeve, STAY over LIGHT in small off-white embroidery sits above a ripstop vent panel at the elbow, finished with sky-blue binding, five eyelets and pin-tucks. Five sky-blue wind-line stitches follow down the forearm. On the right sleeve, a small five-arc ring sits above BRHMA with its lower-right arc in sky blue, over a plain slate forearm.\n\nA woven patch on the left hem reads VAYU 02, and three fine pin-tucks run along the hood brim. The slate drawcords end in coral windsock tips. From behind, only BRHMA, small, in off-white under the hood. Wear it, and move light.",
+  "details": [
+   "Fit: Boxy, with a dropped shoulder, a wide sleeve and the hem at the hip.",
+   "Hood and neck: Hooded, with a slim placket of three small flat buttons. Accent running stitch on the neckline and both shoulder seams. Slate drawcords with matte silver eyelets and coral windsock tips.",
+   "Pockets: A large sky-blue pouch pocket with two slanted hand entries, accent bar tacks and rivets. A small closed flap pocket on the right chest.",
+   "Detailing: Embroidered slogan, five-arc ring and wind-line mark. Ripstop vent panel at the elbow, woven VAYU 02 patch on the left hem, a woven sky-blue tab on the left cuff and three short bar tacks on each cuff.",
+   "On the sleeve: Stay light."
+  ],
+  "content": {
+   "no": "02",
+   "element": "Air",
+   "hindi": "वायु",
+   "hindi_tagline": "हल्के चलो।",
+   "slogan": "Stay light.",
+   "accent": "#7FD0FF",
+   "tint": "#D4C9C8",
+   "tagline": "Move light.",
+   "tagline2": "Motion, made magnificent.",
+   "intro": "Air does not wait for a clear road. It finds the gap and goes through.",
+   "piece": [
+    "We created the Slipstream hoodie for the one who never needs to be held down. We started in dark slate and gave it a sky-blue pouch, a ripstop vent at the elbow and cord ends in coral, like windsocks.",
+    "We drew it from Vayu, air, which moves around everything and holds on to nothing. Five wind lines drift across the chest, one of them coral. Wear it, and move light."
+   ],
+   "zooms": [
+    [
+     "The vent",
+     0.8,
+     0.43,
+     2.4,
+     "A ripstop vent at the elbow, bound in sky blue, with five eyelets and pin-tucks that let the sleeve breathe."
+    ],
+    [
+     "Wind lines",
+     0.62,
+     0.24,
+     2.9,
+     "Five broken wind lines drift across the chest, four in sky blue and one in coral."
+    ],
+    [
+     "The pouch",
+     0.5,
+     0.57,
+     2.1,
+     "A large sky-blue pouch with two slanted hand entries, held with accent bar tacks and rivets."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, hood up",
+    "side view, hood down",
+    "walking, hood down",
+    "hood up, hand in pocket"
+   ],
+   "gallery_labels": [
+    "On you",
+    "From behind",
+    "Turning",
+    "In motion",
+    "Hood up"
+   ],
+   "fabric": "Heavyweight brushed-back cotton fleece, planned. Fibre and weight are to be confirmed on the sample.",
+   "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Close the buttons and snaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry flat in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#619FC8",
+   "line": "hoodie",
+   "pair": "slipstream"
+  }
+ },
+ {
+  "name": "Ember Pocket Hoodie",
+  "slug": "ember-hoodie",
+  "sku": "BR-D01-HD-EMB",
+  "price": 3499,
+  "sort_order": 8,
+  "images": [
+   "/products/ember-hoodie-1.jpg"
+  ],
+  "extra_images": [
+   "/products/ember-hoodie-2.jpg",
+   "/products/ember-hoodie-3.jpg",
+   "/products/ember-hoodie-4.jpg",
+   "/products/ember-hoodie-5.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "Carbon black, cut boxy with a dropped shoulder and a wide sleeve. At the front, a large blaze-orange pouch pocket with two slanted hand entries, accent bar tacks and rivets. On the left chest, five bars grow longer as they fall, two amber and three orange. A small closed flap pocket on the right chest carries a matte black button engraved with the element symbol.\n\nOn the left sleeve, MADE over OF FIRE in small off-white embroidery sits above a waxed heat-shield panel at the elbow, with grey diamond quilting, orange piping and amber bar tacks, and a plain 4 cm amber strip on the forearm. On the right sleeve, a small five-arc ring sits above BRHMA with its bottom arc in blaze orange, over five orange chevrons pointing up, joined by amber running stitch with three amber spark dots.\n\nA woven patch on the left hem reads AGNI 03, and the hood brim band is diamond-quilted in lighter grey with thin orange piping. Amber thread marks every corner. From behind, only BRHMA, small, in off-white under the hood. Wear it, and bring your own heat.",
+  "details": [
+   "Fit: Boxy, with a dropped shoulder, a wide sleeve and the hem at the hip.",
+   "Hood and neck: Hooded, with a slim placket of three small flat buttons. Accent running stitch on the neckline and both shoulder seams. Soft-black drawcords with matte black eyelets and tips.",
+   "Pockets: A large blaze-orange pouch pocket with two slanted hand entries, accent bar tacks and rivets. A small closed flap pocket on the right chest.",
+   "Detailing: Embroidered slogan, five-arc ring and five-bar mark. Waxed heat-shield panel at the elbow, woven AGNI 03 patch on the left hem, a woven orange tab on the left cuff and three short bar tacks on each cuff.",
+   "On the sleeve: Made of fire."
+  ],
+  "content": {
+   "no": "03",
+   "element": "Fire",
+   "hindi": "अग्नि",
+   "hindi_tagline": "अपनी आग खुद लाओ।",
+   "slogan": "Made of fire.",
+   "accent": "#FF5512",
+   "tint": "#D1C6C4",
+   "tagline": "Bring your own heat.",
+   "tagline2": "You arrive. The heat follows.",
+   "intro": "Every fire begins smaller than you expect: one spark, one choice, one night you decide to stop waiting.",
+   "piece": [
+    "We created the Ember hoodie for the one who does not ask permission. We started in carbon black and gave it a blaze-orange pouch, a waxed heat-shield panel at the elbow and amber thread that marks every corner.",
+    "We drew it from Agni, fire, which does not ask permission. Five bars grow longer as they fall down the chest. Wear it, and bring your own heat."
+   ],
+   "zooms": [
+    [
+     "The heat shield",
+     0.8,
+     0.43,
+     2.4,
+     "A waxed heat-shield panel at the elbow, with grey diamond quilting, orange piping and amber bar tacks."
+    ],
+    [
+     "Five bars",
+     0.63,
+     0.24,
+     2.9,
+     "Five bars grow longer as they fall down the chest, two amber and three orange."
+    ],
+    [
+     "The pouch",
+     0.5,
+     0.55,
+     2.1,
+     "A large blaze-orange pouch with two slanted hand entries, held with accent bar tacks and rivets."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, hood up",
+    "side view, hood down",
+    "walking, hood down",
+    "hood up, hand in pocket"
+   ],
+   "gallery_labels": [
+    "On you",
+    "From behind",
+    "Turning",
+    "In motion",
+    "Hood up"
+   ],
+   "fabric": "Heavyweight brushed-back cotton fleece, planned. Fibre and weight are to be confirmed on the sample.",
+   "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Close the buttons and snaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry flat in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#F15910",
+   "line": "hoodie",
+   "pair": "ember"
+  }
+ },
+ {
+  "name": "Tide Pocket Hoodie",
+  "slug": "tide-hoodie",
+  "sku": "BR-D01-HD-TID",
+  "price": 3499,
+  "sort_order": 9,
+  "images": [
+   "/products/tide-hoodie-1.jpg"
+  ],
+  "extra_images": [
+   "/products/tide-hoodie-2.jpg",
+   "/products/tide-hoodie-3.jpg",
+   "/products/tide-hoodie-4.jpg",
+   "/products/tide-hoodie-5.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "Deep-sea navy, cut boxy with a dropped shoulder and a wide sleeve. At the front, a large cobalt-blue pouch pocket with two slanted hand entries, accent bar tacks and rivets. On the left chest, five wavy lines roll across, four in cobalt and the last in sand gold. A small closed flap pocket on the right chest carries a gunmetal button engraved with the element symbol.\n\nOn the left sleeve, STAY over FLUID in small off-white embroidery sits above a wave-shaped seam with cobalt piping at the elbow. Below it, a lighter navy panel of seigaiha wave-scale stitching runs from elbow to cuff. On the right sleeve, a small five-arc ring sits above BRHMA with its lower-left arc in cobalt blue, over a plain navy forearm.\n\nA woven patch on the left hem reads JAL 04, and a small wave seam with cobalt piping and tonal wave stitching follows the hood brim. From behind, only BRHMA, small, in off-white under the hood. Wear it, and find your flow.",
+  "details": [
+   "Fit: Boxy, with a dropped shoulder, a wide sleeve and the hem at the hip.",
+   "Hood and neck: Hooded, with a slim placket of three small flat buttons. Accent running stitch on the neckline and both shoulder seams. Navy drawcords with gunmetal eyelets and tips.",
+   "Pockets: A large cobalt-blue pouch pocket with two slanted hand entries, accent bar tacks and rivets. A small closed flap pocket on the right chest.",
+   "Detailing: Embroidered slogan, five-arc ring and five-wave mark. Seigaiha wave-scale panel from elbow to cuff, woven JAL 04 patch on the left hem, a woven cobalt tab on the left cuff and three short bar tacks on each cuff.",
+   "On the sleeve: Stay fluid."
+  ],
+  "content": {
+   "no": "04",
+   "element": "Water",
+   "hindi": "जल",
+   "hindi_tagline": "अपना बहाव खोजो।",
+   "slogan": "Stay fluid.",
+   "accent": "#2E85FF",
+   "tint": "#CDC2C1",
+   "tagline": "Find your flow.",
+   "tagline2": "Calm on the surface. Immense beneath.",
+   "intro": "Water takes the shape of whatever holds it, and it is still water.",
+   "piece": [
+    "We created the Tide hoodie for the one who takes the shape of the day and is never smaller for it. We started in deep-sea navy and gave it a cobalt pouch, a wave seam at the elbow and a lighter panel of overlapping waves down to the cuff.",
+    "We drew it from Jal, water, calm on the surface and immense beneath. Five lines roll across the chest, the last in sand gold. Wear it, and find your flow."
+   ],
+   "zooms": [
+    [
+     "The wave panel",
+     0.74,
+     0.5,
+     2.3,
+     "A wave-shaped seam with cobalt piping at the elbow, and a lighter navy panel of seigaiha wave-scale stitching down to the cuff."
+    ],
+    [
+     "Five waves",
+     0.63,
+     0.23,
+     2.9,
+     "Five wavy lines roll across the chest, four in cobalt and the last in sand gold."
+    ],
+    [
+     "The pouch",
+     0.5,
+     0.52,
+     2.1,
+     "A large cobalt pouch with two slanted hand entries, held with accent bar tacks and rivets."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "side view, hood down",
+    "walking, hood down",
+    "walking, hood down",
+    "hood up, hand on chest"
+   ],
+   "gallery_labels": [
+    "On you",
+    "Turning",
+    "In motion",
+    "At ease",
+    "Hood up"
+   ],
+   "fabric": "Heavyweight brushed-back cotton fleece, planned. Fibre and weight are to be confirmed on the sample.",
+   "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Close the buttons and snaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry flat in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#295FC3",
+   "line": "hoodie",
+   "pair": "tide"
+  }
+ },
+ {
+  "name": "Terrain Pocket Hoodie",
+  "slug": "terrain-hoodie",
+  "sku": "BR-D01-HD-TER",
+  "price": 3499,
+  "sort_order": 10,
+  "images": [
+   "/products/terrain-hoodie-1.jpg"
+  ],
+  "extra_images": [
+   "/products/terrain-hoodie-2.jpg",
+   "/products/terrain-hoodie-3.jpg",
+   "/products/terrain-hoodie-4.jpg",
+   "/products/terrain-hoodie-5.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "Deep forest olive, cut boxy with a dropped shoulder and a wide sleeve. At the front, a large warm-tan pouch pocket with two slanted hand entries, accent bar tacks and rivets. On the left chest, five stepped strata bars are embroidered in tan, brown, olive, tan and rust. A small closed flap pocket on the right chest carries an antique brass button engraved with the element symbol.\n\nOn the left sleeve, HOLD over GROUND in small off-white embroidery sits above three angled strata bands at the elbow: tan canvas, brown corduroy and olive ripstop, with rust twin-needle seams. On the right sleeve, a small five-arc ring sits above BRHMA with its upper-left arc in warm tan, over an olive ripstop forearm panel with three tonal rows of stitching.\n\nA woven patch on the left hem reads PRITHVI 05, and three fine stitched lines run along the hood brim, the middle one in rust. Rust thread marks the seams. From behind, only BRHMA, small, in off-white under the hood. Wear it, and hold your ground.",
+  "details": [
+   "Fit: Boxy, with a dropped shoulder, a wide sleeve and the hem at the hip.",
+   "Hood and neck: Hooded, with a slim placket of three small flat buttons. Accent running stitch on the neckline and both shoulder seams. Olive drawcords with antique brass eyelets and tips.",
+   "Pockets: A large warm-tan pouch pocket with two slanted hand entries, accent bar tacks and rivets. A small closed flap pocket on the right chest.",
+   "Detailing: Embroidered slogan, five-arc ring and five-bar strata mark. Canvas, corduroy and ripstop bands at the elbow, woven PRITHVI 05 patch on the left hem, a woven tan tab on the left cuff and three short bar tacks on each cuff.",
+   "On the sleeve: Hold ground."
+  ],
+  "content": {
+   "no": "05",
+   "element": "Earth",
+   "hindi": "पृथ्वी",
+   "hindi_tagline": "अपनी ज़मीन थामो।",
+   "slogan": "Hold ground.",
+   "accent": "#C9954F",
+   "tint": "#DAD0CE",
+   "tagline": "Own your ground.",
+   "tagline2": "Every layer of you, worn with pride.",
+   "intro": "Earth keeps a record. Every layer is something that stayed.",
+   "piece": [
+    "We created the Terrain hoodie for the one who stays put when everything moves. We started in deep forest olive and gave it a warm-tan pouch, three bands of canvas, corduroy and ripstop at the elbow, and rust thread on the seams.",
+    "We drew it from Prithvi, earth, patient, and it keeps every layer. Five strata bars sit on the chest. Wear it, and hold your ground."
+   ],
+   "zooms": [
+    [
+     "The strata",
+     0.82,
+     0.37,
+     2.4,
+     "Three angled bands at the elbow: tan canvas, brown corduroy and olive ripstop, joined with rust twin-needle seams."
+    ],
+    [
+     "Five strata",
+     0.65,
+     0.24,
+     2.9,
+     "Five stepped bars on the chest in tan, brown, olive, tan and rust. Every layer earned its place."
+    ],
+    [
+     "The pouch",
+     0.5,
+     0.5,
+     2.1,
+     "A large warm-tan pouch with two slanted hand entries, held with accent bar tacks and rivets."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, hood up",
+    "side view, hood down",
+    "walking, hood down",
+    "hood up, hand in pocket"
+   ],
+   "gallery_labels": [
+    "On you",
+    "From behind",
+    "Turning",
+    "In motion",
+    "Hood up"
+   ],
+   "fabric": "Heavyweight brushed-back cotton fleece, planned. Fibre and weight are to be confirmed on the sample.",
+   "care": "Suggested care, to be confirmed: machine wash cold, inside out, with similar colours. Close the buttons and snaps first. Use a mild detergent and no bleach. Do not soak. Do not tumble dry; dry flat in the shade. Warm iron inside out, never on stitching details, patches or lettering.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#C97F43",
+   "line": "hoodie",
+   "pair": "terrain"
+  }
+ },
+ {
+  "name": "Orbit Heavyweight Tee",
+  "slug": "orbit-tee",
+  "sku": "BR-D01-TS-ORB",
+  "price": 2100,
+  "sort_order": 11,
+  "images": [
+   "/products/orbit-tee-back.jpg"
+  ],
+  "extra_images": [
+   "/products/orbit-tee-front.jpg",
+   "/products/orbit-tee-life-1.jpg",
+   "/products/orbit-tee-life-2.jpg",
+   "/products/orbit-tee-life-3.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "On the front, only BRHMA in raised puff print, held inside small concentric circles with sixteen tiny petals. Four tiny badges sit at the corners, one for each of the other elements.\n\nOn the back, below a periwinkle Akasha patch and the word ORBIT, the circle opens in raised puff, ringed by fine tick marks. The Devanagari runs down both sides, outside the centre: आकाश · हं on one side, शब्द · हं on the other. Underneath, a small bar shows Panchikarana: half space, one-eighth each of the other four elements.\n\nOn the left sleeve, NO LIMIT in small raised letters. Lime and periwinkle tapes finish both sleeves, and a lime tape runs over the back neck. Wear it, and take up all the space your ambition asks for.",
+  "details": [
+   "Fit: Boxy, dropped shoulders, hem at the hip, short wide sleeves.",
+   "Colour and trim: Black tee; lime and periwinkle tapes on both sleeve hems; lime tape over the back-neck seam; periwinkle woven patch.",
+   "Print: High-density puff print, with a woven element patch at the back collar.",
+   "Back neck: Accent tape over the seam; inside printed neck label.",
+   "On the sleeve: No Limit."
+  ],
+  "content": {
+   "no": "01",
+   "element": "Space",
+   "hindi": "आकाश",
+   "hindi_tagline": "आसमान से भी बड़ा।",
+   "slogan": "No Limit.",
+   "accent": "#9D8BFF",
+   "tint": "#D9CFCE",
+   "tagline": "Made of open sky.",
+   "tagline2": "Quiet enough to hear what is next.",
+   "intro": "Space comes before everything. Before a shape, a sound or a first step, there has to be room for it.",
+   "piece": [
+    "We created Orbit for the one who is still making room. We chose ink black, and lit it with periwinkle, magenta and a single line of lime.",
+    "We drew it from Akasha, space, where everything begins. On the back, a sixteen-petal circle opens around a glowing disc crossed by a thin orbit. The seed sound हं (HAM) belongs to space, and its sense is sound: what you hear before you see."
+   ],
+   "zooms": [
+    [
+     "The sixteen petals",
+     0.5,
+     0.45,
+     2.4,
+     "One petal for each of the sixteen in the throat chakra, drawn in two staggered rows around the circle."
+    ],
+    [
+     "The glowing disc",
+     0.5,
+     0.44,
+     3.4,
+     "We blended periwinkle into magenta in one print, a soft gradient on a raised surface."
+    ],
+    [
+     "The lime tape",
+     0.5,
+     0.13,
+     3.2,
+     "One thin lime line over the back neck and sleeves, like a single point of light."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, on a model",
+    "side view",
+    "front view, on a model"
+   ],
+   "gallery_labels": [
+    "Front",
+    "On you",
+    "From the side",
+    "In motion"
+   ],
+   "fabric": "Planned: 100% cotton French terry, 260 GSM or more. To be confirmed with the maker on the sample.",
+   "care": "Suggested care, to be confirmed: wash inside out in cold water, dry in the shade, and do not iron on the print.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#8774BF",
+   "line": "tee",
+   "pair": "orbit"
+  }
+ },
+ {
+  "name": "Slipstream Heavyweight Tee",
+  "slug": "slipstream-tee",
+  "sku": "BR-D01-TS-SLP",
+  "price": 2100,
+  "sort_order": 12,
+  "images": [
+   "/products/slipstream-tee-back.jpg"
+  ],
+  "extra_images": [
+   "/products/slipstream-tee-front.jpg",
+   "/products/slipstream-tee-life-1.jpg",
+   "/products/slipstream-tee-life-2.jpg",
+   "/products/slipstream-tee-life-3.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "On the front, only BRHMA in raised puff print, crossed by nested six-pointed stars inside a dashed coral circle. Four tiny badges sit at the corners, one for each of the other elements.\n\nOn the back, below a sky-blue Vayu patch and the word SLIPSTREAM, the star and its twelve petals rise in raised puff, with a mint hexagon at the centre. The Devanagari runs down both sides, outside the centre: वायु · यं on one side, स्पर्श · यं on the other. Underneath, a small bar shows Panchikarana: half air, one-eighth each of the other four elements.\n\nOn the left sleeve, STAY LIGHT in small raised letters. Coral and sky-blue tapes finish both sleeves. Wear it, and let the rest of the world try to keep up.",
+  "details": [
+   "Fit: Boxy, dropped shoulders, hem at the hip, short wide sleeves.",
+   "Colour and trim: Dark blue tee; coral and sky-blue tapes on both sleeve hems; coral tape over the back-neck seam; sky-blue woven patch.",
+   "Print: High-density puff print, with a woven element patch at the back collar.",
+   "Back neck: Accent tape over the seam; inside printed neck label.",
+   "On the sleeve: Stay Light."
+  ],
+  "content": {
+   "no": "02",
+   "element": "Air",
+   "hindi": "वायु",
+   "hindi_tagline": "हवा जैसा हल्का, हवा जैसा आज़ाद।",
+   "slogan": "Stay Light.",
+   "accent": "#7FD0FF",
+   "tint": "#D4C9C8",
+   "tagline": "Lighter than the wind that carries it.",
+   "tagline2": "Feel the air before you move.",
+   "intro": "Air does not wait for a clear road. It finds the gap and goes through.",
+   "piece": [
+    "We created Slipstream for the one nobody can hold still. We chose a deep midnight blue, and let sky blue, mint and a bright coral line move across it.",
+    "We drew it from Vayu, the force you never see and always feel. On the back, a six-pointed star turns inside twelve petals around the seed sound यं (YAM). Its sense is touch: air on skin, the first thing you notice and the last thing you can hold."
+   ],
+   "zooms": [
+    [
+     "The six-pointed star",
+     0.5,
+     0.45,
+     2.4,
+     "Two triangles, one pointing up and one pointing down, crossed like air meeting air."
+    ],
+    [
+     "The mint centre",
+     0.5,
+     0.44,
+     3.6,
+     "We blended mint into sky blue at the heart of the star, a clear gradient in puff."
+    ],
+    [
+     "The coral line",
+     0.5,
+     0.13,
+     3.2,
+     "One bright coral tape on each sleeve and the back neck, the line your eye follows."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, on a model",
+    "side view",
+    "front view, on a model"
+   ],
+   "gallery_labels": [
+    "Front",
+    "On you",
+    "From the side",
+    "In motion"
+   ],
+   "fabric": "Planned: 100% cotton French terry, 260 GSM or more. To be confirmed with the maker on the sample.",
+   "care": "Suggested care, to be confirmed: wash inside out in cold water, dry in the shade, and do not iron on the print.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#619FC8",
+   "line": "tee",
+   "pair": "slipstream"
+  }
+ },
+ {
+  "name": "Ember Heavyweight Tee",
+  "slug": "ember-tee",
+  "sku": "BR-D01-TS-EMB",
+  "price": 2100,
+  "sort_order": 13,
+  "images": [
+   "/products/ember-tee-back.jpg"
+  ],
+  "extra_images": [
+   "/products/ember-tee-front.jpg",
+   "/products/ember-tee-life-1.jpg",
+   "/products/ember-tee-life-2.jpg",
+   "/products/ember-tee-life-3.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "On the front, only BRHMA in raised puff print, standing in nested upward triangles ringed by tiny flame petals. Four tiny badges sit at the corners, one for each of the other elements.\n\nOn the back, below an orange Agni patch and the word EMBER, three triangles glow from red to pale yellow in raised puff. The Devanagari runs down both sides, outside the centre: अग्नि · रं on one side, रूप · रं on the other. Underneath, a small bar shows Panchikarana: half fire, one-eighth each of the other four elements.\n\nOn the left sleeve, MADE OF FIRE in small raised letters. Amber and orange tapes finish both sleeves. Wear it like you have nothing to prove, and everything to begin.",
+  "details": [
+   "Fit: Boxy, dropped shoulders, hem at the hip, short wide sleeves.",
+   "Colour and trim: Black tee; amber and blaze-orange tapes on both sleeve hems; amber tape over the back-neck seam; orange woven patch.",
+   "Print: High-density puff print, with a woven element patch at the back collar.",
+   "Back neck: Accent tape over the seam; inside printed neck label.",
+   "On the sleeve: Made of Fire."
+  ],
+  "content": {
+   "no": "03",
+   "element": "Fire",
+   "hindi": "अग्नि",
+   "hindi_tagline": "रोशनी तुम्हीं से है।",
+   "slogan": "Made of Fire.",
+   "accent": "#FF5512",
+   "tint": "#D1C6C4",
+   "tagline": "Every sight begins with fire.",
+   "tagline2": "Seen first. Remembered longest.",
+   "intro": "Every fire begins smaller than you expect: one spark, one choice, one night you decide to stop waiting.",
+   "piece": [
+    "We created Ember for the one who walks in first and changes the temperature of the room. We chose deep black, and let red, blaze orange, amber and pale yellow burn through it.",
+    "We drew it from Agni, the first spark. On the back, nested triangles glow inside ten flame-shaped petals around the seed sound रं (RAM). Its sense is sight: the way fire makes everything visible."
+   ],
+   "zooms": [
+    [
+     "The glowing triangles",
+     0.5,
+     0.45,
+     3.0,
+     "We blended red, orange and amber inside the triangles, so the heat looks like it is rising."
+    ],
+    [
+     "The ten petals",
+     0.5,
+     0.45,
+     3.6,
+     "Ten flame-shaped petals ring the centre, one for each in the navel chakra."
+    ],
+    [
+     "The amber tape",
+     0.5,
+     0.13,
+     3.2,
+     "One amber line over the back neck and sleeves, the last glow of a fire."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, on a model",
+    "side view",
+    "front view, on a model"
+   ],
+   "gallery_labels": [
+    "Front",
+    "On you",
+    "From the side",
+    "In motion"
+   ],
+   "fabric": "Planned: 100% cotton French terry, 260 GSM or more. To be confirmed with the maker on the sample.",
+   "care": "Suggested care, to be confirmed: wash inside out in cold water, dry in the shade, and do not iron on the print.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#F15910",
+   "line": "tee",
+   "pair": "ember"
+  }
+ },
+ {
+  "name": "Tide Heavyweight Tee",
+  "slug": "tide-tee",
+  "sku": "BR-D01-TS-TID",
+  "price": 2100,
+  "sort_order": 14,
+  "images": [
+   "/products/tide-tee-back.jpg"
+  ],
+  "extra_images": [
+   "/products/tide-tee-front.jpg",
+   "/products/tide-tee-life-1.jpg",
+   "/products/tide-tee-life-2.jpg",
+   "/products/tide-tee-life-3.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "On the front, only BRHMA in raised puff print, held in three circles with a thin crescent and six small petals. Four tiny badges sit at the corners, one for each of the other elements.\n\nOn the back, below a cobalt Jal patch and the word TIDE, the disc and crescent rise in raised puff, with fine sand-gold waves near the base. The Devanagari runs down both sides, outside the centre: जल · वं on one side, रस · वं on the other. Underneath, a small bar shows Panchikarana: half water, one-eighth each of the other four elements.\n\nOn the left sleeve, STAY FLUID in small raised letters. Sand-gold and cobalt tapes finish both sleeves. Wear it, and let your depth speak first.",
+  "details": [
+   "Fit: Boxy, dropped shoulders, hem at the hip, short wide sleeves.",
+   "Colour and trim: Black tee; sand-gold and cobalt tapes on both sleeve hems; sand-gold tape over the back-neck seam; cobalt woven patch.",
+   "Print: High-density puff print, with a woven element patch at the back collar.",
+   "Back neck: Accent tape over the seam; inside printed neck label.",
+   "On the sleeve: Stay Fluid."
+  ],
+  "content": {
+   "no": "04",
+   "element": "Water",
+   "hindi": "जल",
+   "hindi_tagline": "बहाव में भी अपनी पहचान।",
+   "slogan": "Stay Fluid.",
+   "accent": "#2E85FF",
+   "tint": "#CDC2C1",
+   "tagline": "Moved by something older than words.",
+   "tagline2": "Soft edges. Deep current.",
+   "intro": "Water takes the shape of whatever holds it, and it is still water.",
+   "piece": [
+    "We created Tide for the one whose calm is a form of power. We chose deep black, and let cobalt, aqua and sand gold run through it.",
+    "We drew it from Jal, water, which takes every shape and never loses itself. On the back, a crescent moon rests on a disc of cobalt and aqua inside six lotus petals, around the seed sound वं (VAM). Its sense is taste, the first thing the tongue knows about the sea."
+   ],
+   "zooms": [
+    [
+     "The crescent",
+     0.5,
+     0.45,
+     3.0,
+     "A single off-white crescent on the water, because the moon decides the tide."
+    ],
+    [
+     "The cobalt to aqua",
+     0.5,
+     0.44,
+     2.6,
+     "We blended cobalt into aqua across the disc, deep at the edge and bright near the light."
+    ],
+    [
+     "The gold waves",
+     0.5,
+     0.56,
+     3.4,
+     "Three fine gold waves near the base of the disc, the surface of the water."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, on a model",
+    "side view",
+    "front view, on a model"
+   ],
+   "gallery_labels": [
+    "Front",
+    "On you",
+    "From the side",
+    "In motion"
+   ],
+   "fabric": "Planned: 100% cotton French terry, 260 GSM or more. To be confirmed with the maker on the sample.",
+   "care": "Suggested care, to be confirmed: wash inside out in cold water, dry in the shade, and do not iron on the print.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#295FC3",
+   "line": "tee",
+   "pair": "tide"
+  }
+ },
+ {
+  "name": "Terrain Heavyweight Tee",
+  "slug": "terrain-tee",
+  "sku": "BR-D01-TS-TER",
+  "price": 2100,
+  "sort_order": 15,
+  "images": [
+   "/products/terrain-tee-back.jpg"
+  ],
+  "extra_images": [
+   "/products/terrain-tee-front.jpg",
+   "/products/terrain-tee-life-1.jpg",
+   "/products/terrain-tee-life-2.jpg",
+   "/products/terrain-tee-life-3.jpg"
+  ],
+  "sizes": {
+   "S": 0,
+   "M": 0,
+   "L": 0,
+   "XL": 0,
+   "XXL": 0
+  },
+  "colors": [],
+  "tags": [
+   "drop-01"
+  ],
+  "description": "On the front, only BRHMA in raised puff print, standing on a small earth yantra of nested squares with four gates. Four tiny badges sit at the corners, one for each of the other elements.\n\nOn the back, below a tan Prithvi patch and the word TERRAIN, the full yantra rises in raised puff. The Devanagari runs down both sides of it, outside the centre: पृथ्वी · लं on one side, गन्ध · लं on the other. Underneath, a small bar shows Panchikarana, the old idea that every element is half itself and one-eighth each of the other four.\n\nOn the left sleeve, HOLD GROUND in small raised letters. Rust and tan tapes finish both sleeves. Wear it, and hold your ground like it was always yours.",
+  "details": [
+   "Fit: Boxy, dropped shoulders, hem at the hip, short wide sleeves.",
+   "Colour and trim: Deep brown tee; rust and warm-tan tapes on both sleeve hems; rust tape over the back-neck seam; tan woven patch.",
+   "Print: High-density puff print, with a woven element patch at the back collar.",
+   "Back neck: Accent tape over the seam; inside printed neck label.",
+   "On the sleeve: Hold Ground."
+  ],
+  "content": {
+   "no": "05",
+   "element": "Earth",
+   "hindi": "पृथ्वी",
+   "hindi_tagline": "जड़ें गहरी, पहचान ऊँची।",
+   "slogan": "Hold Ground.",
+   "accent": "#C9954F",
+   "tint": "#DAD0CE",
+   "tagline": "Rooted deep. Worn light.",
+   "tagline2": "Stand on what you came from.",
+   "intro": "Earth keeps a record. Every layer is something that stayed.",
+   "piece": [
+    "We created Terrain for the one who does not need noise to be unmistakable. We chose a deep earth brown, and let the warmth of tan, rust and pale gold rise out of it.",
+    "We drew it from Prithvi, the ground beneath every rise. On the back, a square earth yantra with four open gates holds a gold square, four lotus petals and the seed sound लं (LAM), the sound of Earth. Its sense is smell, the oldest memory of home."
+   ],
+   "zooms": [
+    [
+     "The earth yantra",
+     0.5,
+     0.45,
+     2.4,
+     "We drew a square with four gates, the old shape of Earth, and raised it in puff print so you can feel the edges."
+    ],
+    [
+     "The one-eighth",
+     0.33,
+     0.29,
+     3.6,
+     "Four small badges carry the other elements, each an eighth of the whole. Half earth, and a little of everything else."
+    ],
+    [
+     "The rust tape",
+     0.5,
+     0.13,
+     3.2,
+     "We finished the back neck and both sleeves in rust and tan tape, one clean line over the seam."
+    ]
+   ],
+   "alt": [
+    "front view",
+    "back view, on a model",
+    "side view",
+    "front view, on a model"
+   ],
+   "gallery_labels": [
+    "Front",
+    "On you",
+    "From the side",
+    "In motion"
+   ],
+   "fabric": "Planned: 100% cotton French terry, 260 GSM or more. To be confirmed with the maker on the sample.",
+   "care": "Suggested care, to be confirmed: wash inside out in cold water, dry in the shade, and do not iron on the print.",
+   "edition": "Limited drop · Only 100 pieces",
+   "pocket": "#C97F43",
+   "line": "tee",
+   "pair": "terrain"
   }
  }
 ]

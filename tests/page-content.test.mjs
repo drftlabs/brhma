@@ -53,8 +53,8 @@ test('broken saved data never breaks a page', () => {
   assert.deepEqual(t, pageContent('home', null));
 });
 test('chosen gallery photos borrow the colour of their product', () => {
-  const shots = galleryShots(['/products/a-side.jpg', 'https://x.example/b.jpg'], [{ n: 'Orbit', tint: '#abcdef', img: '/products/a.jpg', d: ['/products/a-side.jpg'] }]);
-  assert.deepEqual(shots.map((s) => [s.tint, s.alt]), [['#abcdef', 'Orbit cargo joggers'], ['#E9E7E3', 'BRHMA gallery photo']]);
+  const shots = galleryShots(['/products/a-side.jpg', 'https://x.example/b.jpg'], [{ n: 'Orbit Cargo Joggers', full: 'Orbit Cargo Joggers', tint: '#abcdef', img: '/products/a.jpg', d: ['/products/a-side.jpg'] }]);
+  assert.deepEqual(shots.map((s) => [s.tint, s.alt]), [['#abcdef', 'Orbit Cargo Joggers on a model'], ['#E9E7E3', 'BRHMA gallery photo']]);
 });
 test('the old slides permission is gone and the new one works', () => {
   assert.deepEqual(effectivePermissions({ active: true, permissions: ['content', 'slides'] }), ['content']);
