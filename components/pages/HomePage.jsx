@@ -472,11 +472,6 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
       <div data-app={"1"} className={"p-app"} style={{"fontFamily": "'Poppins',sans-serif", "background": "#F2EFE8", "color": "#141416", "fontWeight": "300"}}>
         <header data-header={"1"} className={"hd"}>
           <div style={{"display": "flex", "justifySelf": "start", "color": "var(--l,#141416)", "transition": "color .25s"}}>
-            <a className={"ib"} href={"/"} aria-label={"Back"}>
-              <svg viewBox={"0 0 24 24"} aria-hidden={"true"}>
-                <path d={"M20 12H5M11 5.5 4.5 12 11 18.500"} />
-              </svg>
-            </a>
             <button type={"button"} className={"ib"} aria-label={"Menu"} aria-expanded={v.menuOpen} onClick={v.openMenu}>
               <svg viewBox={"0 0 24 24"} aria-hidden={"true"}>
                 <path d={"M4 7h16M4 12h16M4 17h16"} />

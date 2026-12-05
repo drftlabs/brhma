@@ -24,7 +24,7 @@ export default async function Collection({ params }) {
   const list = products.filter((p) => p.kind === l.kind);
   if (!list.length) notFound();
   return (
-    <PageShell title={l.title} wide>
+    <PageShell title={l.title} wide nav>
       <p className="s-collsub">{l.text}</p>
       <div className="s-coll">
         {list.map((p) => (

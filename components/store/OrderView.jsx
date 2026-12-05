@@ -26,7 +26,7 @@ export default function OrderView({ order: o }) {
       <p className="s-row"><span>Payment</span><span>{o.payment}</span></p>
       <p className="s-row"><span>Amount paid</span><span>{rupees(o.amountPaid)}</span></p>
       {o.due > 0 && <p className="s-row s-big"><span>Due on delivery</span><span>{rupees(o.due)}</span></p>}
-      <div className="s-card"><p><b>{o.address.name}</b><br />{o.address.address}<br />Near {o.address.landmark}<br />{o.address.city}, {o.address.state} {o.address.pincode}</p></div>
+      <div className="s-card"><p><b>{o.address.name}</b><br />{o.address.address}<br />Near {o.address.landmark}<br />{o.address.city}, {o.address.state} {o.address.pincode}</p>{o.address.mapUrl && <p><a className="s-under s-pin" href={o.address.mapUrl} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M12 21s-6.500-5.800-6.500-11a6.500 6.500 0 0 1 13 0c0 5.200-6.500 11-6.500 11z" /><circle cx="12" cy="10" r="2.300" /></svg> View location pin</a></p>}</div>
     </div>
   );
 }
