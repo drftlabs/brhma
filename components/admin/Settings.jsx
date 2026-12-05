@@ -99,6 +99,19 @@ export default function Settings() {
                 {number(v, set, 'cod_upfront_percent', 'COD upfront %', '0 = pay everything on delivery. Above 0, that share is paid online first and no WhatsApp code is asked.', 100)}
                 <Check label="Confirm 0% COD orders with a WhatsApp code" checked={v.cod_otp_required} onChange={(x) => set('cod_otp_required', x)} />
                 <Check label="Require prepaid when address is flagged" checked={v.prepaid_if_flagged} onChange={(x) => set('prepaid_if_flagged', x)} />
+                <h3>WhatsApp messages</h3>
+                <p className="s-sub">Each needs its template approved in WhatsApp Manager first (see WHATSAPP_NOTIFICATIONS.md). Messages that fail never stop an order.</p>
+                <Check label="Send the order confirmation on WhatsApp when an order is placed" checked={v.wa_order_placed} onChange={(x) => set('wa_order_placed', x)} />
+                <Check label="Send tracking on WhatsApp when you mark an order shipped" checked={v.wa_shipped} onChange={(x) => set('wa_shipped', x)} />
+                <Check label="Send a delivered message (needs the delivered template; not used yet)" checked={v.wa_delivered} onChange={(x) => set('wa_delivered', x)} />
+                <Check label="Cart reminder on WhatsApp for people who ticked the box and did not finish" checked={v.wa_recovery} onChange={(x) => set('wa_recovery', x)} />
+                {v.wa_recovery && (
+                  <>
+                    {number(v, set, 'recovery_delay_min', 'Send the reminder after (minutes)', 'Minutes of no activity before the reminder. 10 to 1440. Sent only between 9 am and 9 pm India time.')}
+                    {number(v, set, 'recovery_discount_percent', 'Discount in the reminder (%)', 'A one-use code is made for each person. The message says this percentage, so it must be 1 or more.', 90)}
+                    {number(v, set, 'recovery_valid_hours', 'The code lasts (hours)', '1 to 168.')}
+                  </>
+                )}
                 <Input label="Not serviceable PIN codes" as="textarea" rows={3} help="Orders to these PINs are stopped at checkout. Separate with commas or new lines. 79* means every PIN starting 79." value={v.blocked_pins ?? ''} onChange={(e) => set('blocked_pins', e.target.value)} />
                 <Input label="Cash on delivery ONLY for these PIN codes" as="textarea" rows={4} help="Leave empty to allow COD everywhere. When filled, COD is offered only for these PINs (product page and checkout); every other PIN pays online. Comma or new-line separated, 79* means a whole region. Up to 25,000 entries." value={v.cod_on_pins ?? ''} onChange={(e) => set('cod_on_pins', e.target.value)} />
                 <Input label="Cash on delivery off for these PIN codes" as="textarea" rows={3} help="These PINs can only pay online. Same format." value={v.cod_off_pins ?? ''} onChange={(e) => set('cod_off_pins', e.target.value)} />

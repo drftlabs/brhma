@@ -6,6 +6,7 @@ import { css } from '@/components/pages/css';
 import { lines } from '@/components/pages/text';
 import { lumAt } from '@/components/pages/lum';
 import { PLAIN_GRID } from '@/lib/page-product';
+import MenuShop from '@/components/pages/MenuShop';
 import './site.css';
 
 // A moving line: the words, spaced wide around each dot, written twice so the band stays full.
@@ -13,7 +14,7 @@ const GAP = '\u00a0 \u00b7 \u00a0';
 const loop = (value) => (String(value || '').split('\u00b7').map((w) => w.trim()).filter(Boolean).join(GAP) + GAP).repeat(2);
 
 export default class HomePage extends Component {
-state = { i: 0, dj: 0, menu: false, note: '' };
+state = { i: 0, dj: 0, ti: 0, menu: false, note: '' };
 root(e) { return e.currentTarget.closest('[data-app]').querySelector('[data-scroller]'); }
 clamp(v) { return Math.max(0, Math.min(1, v)); }
 frameAt(K, p) {
@@ -121,39 +122,55 @@ menuVals() {
   return { menuOpen: menu, menuShow: menu ? 'block' : 'none', openMenu: () => this.setState({ menu: true }), closeMenu: () => this.setState({ menu: false }), stay: (e) => e.stopPropagation(), note: note, toastShow: note ? 'flex' : 'none', clearNote: () => this.setState({ note: '' }) };
 }
 go(e, sel, step) { const r = this.root(e); const s = r.querySelector(sel); r.scrollTo({ top: s.offsetTop + (step || 0) * r.clientHeight, behavior: 'smooth' }); }
-slide(e, dir) { const r = this.root(e).querySelector('[data-rail]'); r.scrollBy({ left: dir * (r.firstElementChild.offsetWidth + 16), behavior: 'smooth' }); }
+slide(e, dir) { const r = e.currentTarget.closest('[data-railbox]').querySelector('[data-rail]'); r.scrollBy({ left: dir * (r.firstElementChild.offsetWidth + 16), behavior: 'smooth' }); }
 move(r, K, G) {
   const calm = this.isCalm(); const z = {};
   z.hero = this.heroDrop(r, r.querySelector('[data-stage="hero"]'));
   this.scaleText(r, calm); this.tone(r, z, G);
   this.settle(r, z, G);
-  const h = r.clientHeight || 1; const five = r.querySelector('[data-pin="five"]');
-  const i = Math.max(0, Math.min(this.props.D.length - 1, Math.round((r.scrollTop - five.offsetTop) / h)));
-  if (i !== this.state.i) this.setState({ i: i });
+  const h = r.clientHeight || 1;
+  // Three scrolls of five elements: hoodies (state i), t-shirts (state ti) and cargos (state dj).
+  r.querySelectorAll('[data-pin="five"]').forEach((pin) => {
+    const len = this.props.D.filter((x) => x.kind === pin.dataset.kind).length;
+    const at = Math.max(0, Math.min(len - 1, Math.round((r.scrollTop - pin.offsetTop) / h)));
+    const key = { hoodie: 'i', tee: 'ti', jogger: 'dj' }[pin.dataset.kind];
+    if (at !== this.state[key]) this.setState({ [key]: at });
+  });
   if (!calm) this.par(r);
 }
 renderVals() {
 const D = this.props.D;
-const { i } = this.state; const d = D[i];
 const K = {};
 const G = { hero: PLAIN_GRID };
 const ease = 'cubic-bezier(.22,.7,.2,1)'; const fade = 'linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)';
-const PAGES = D.map((x) => '/products/' + x.k);
+const first = D[0];
+// One pinned scroll per line (hoodies, t-shirts, cargos), each walking through its five elements.
+const LINE = { hoodie: ['hoodie', ' hoodie', 'i'], tee: ['tee', ' tee', 'ti'], jogger: ['cargo', ' cargo joggers', 'dj'] };
+const five = (kind) => {
+  const list = D.filter((x) => x.kind === kind);
+  const i = Math.min(this.state[LINE[kind][2]], list.length - 1); const d = list[i];
+  return {
+    kind, list, i, fiveH: list.length * 100 + 'vh', price: d.priceText, stageStyle: 'background:' + d.tint + ';transition:background .7s ease',
+    cur: { n: d.short, label: LINE[kind][0], meta: d.el + ' · ' + d.hi, line: d.line, story: d.intro, count: d.no + ' / ' + String(list.length).padStart(2, '0'), href: '/products/' + d.k },
+    items: list.map((x, n) => ({ img: x.img, alt: x.full + ' worn by a model', hidden: n !== i, on: n === i, label: 'Show ' + x.short + LINE[kind][1],
+      imgStyle: 'position:absolute;top:0;left:50%;height:100%;aspect-ratio:4/5;max-width:none;-webkit-mask-image:' + fade + ';mask-image:' + fade + ';transition:opacity .7s ease,transform 1.1s ' + ease + ';opacity:' + (n === i ? 1 : 0) + ';transform:translateX(-50%) scale(' + (n === i ? 1 : 1.12) + ')',
+      bar: 'display:block;height:2px;margin:0 6px 0 0;background:' + (n === i ? '#141416' : 'rgba(20,20,22,.22)'),
+      jump: (e) => this.go(e, '[data-pin="five"][data-kind="' + kind + '"]', n) })),
+  };
+};
+const rail = (kind) => D.filter((x) => x.kind === kind).map((x) => ({ href: '/products/' + x.k, tint: x.tint, img: x.img, alt: x.full + ' worn by a model', n: x.short, price: x.priceText, sub: x.el + '. ' + x.line }));
+const firstOf = (kind) => D.find((x) => x.kind === kind) || first;
+const tile = (kind) => { const x = firstOf(kind); return { href: '/products/' + x.k, tint: x.tint, price: x.priceText }; };
 return {
 ...this.menuVals(), bag: this.props.cartCount,
 showBag: () => this.props.actions.openBag(),
-price: d.priceText, fiveH: D.length * 100 + 'vh',
-menuLinks: D.map((x) => ({ href: '/products/' + x.k, label: x.n + ' · ' + x.el })),
-railItems: D.map((x) => ({ href: '/products/' + x.k, tint: x.tint, img: x.img, alt: x.n + ' cargo joggers', n: x.n, price: x.priceText, sub: x.el + '. ' + x.line })),
+fives: ['hoodie', 'tee', 'jogger'].filter((k) => D.some((x) => x.kind === k)).map(five),
+rails: ['hoodie', 'tee', 'jogger'].filter((k) => D.some((x) => x.kind === k)).map((kind) => ({ kind, items: rail(kind) })),
+tiles: { hoodie: tile('hoodie'), tee: tile('tee'), jogger: tile('jogger') },
 shots: this.props.shots,
 onScroll: (e) => this.move(e.currentTarget, K, G),
 prev: (e) => this.slide(e, -1), next: (e) => this.slide(e, 1),
-stageStyle: 'background:' + d.tint + ';transition:background .7s ease',
-cur: { first: PAGES[0], n: d.n, meta: d.el + ' · ' + d.hi, line: d.line, story: d.intro, count: d.no + ' / ' + String(D.length).padStart(2, '0'), href: PAGES[i] },
-items: D.map((x, n) => ({ img: x.img, alt: x.n + ' cargo joggers', hidden: n !== i, on: n === i, label: 'Show ' + x.n,
-  imgStyle: 'position:absolute;top:0;left:50%;height:100%;aspect-ratio:4/5;max-width:none;-webkit-mask-image:' + fade + ';mask-image:' + fade + ';transition:opacity .7s ease,transform 1.1s ' + ease + ';opacity:' + (n === i ? 1 : 0) + ';transform:translateX(-50%) scale(' + (n === i ? 1 : 1.12) + ')',
-  bar: 'display:block;height:2px;margin:0 6px 0 0;background:' + (n === i ? '#141416' : 'rgba(20,20,22,.22)'),
-  jump: (e) => this.go(e, '[data-pin="five"]', n) }))
+cur: { first: '/products/' + first.k },
 };
 }
 componentWillUnmount() { (this.timers || []).forEach(clearTimeout); }
@@ -253,35 +270,71 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
           </div>
         </div>
       ),
+      pair: (
+        <section data-tone={"light"} data-sec={"pair"} style={{"background": "#F2EFE8", "padding": "56px 18px 48px"}}>
+          <div style={{"maxWidth": "1100px", "margin": "0 auto"}}>
+            <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
+              {t.pair_eyebrow}
+            </p>
+            <h2 style={{"margin": "10px 0 0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(28px,5vw,64px)", "lineHeight": "1.18", "letterSpacing": ".04em"}}>
+              {lines(t.pair_title)}
+            </h2>
+            <div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit,minmax(min(100%,300px),1fr))", "gap": "14px", "marginTop": "26px"}}>
+              {[['hoodie', t.pair_hoodie_label, t.pair_hoodie_text, t.pair_hoodie_button, t.pair_hoodie_photo, t.pair_hoodie_photo_alt], ['tee', t.pair_tee_label, t.pair_tee_text, t.pair_tee_button, t.pair_tee_photo, t.pair_tee_photo_alt], ['jogger', t.pair_cargo_label, t.pair_cargo_text, t.pair_cargo_button, t.pair_cargo_photo, t.pair_cargo_photo_alt]].filter(([kind]) => v.tiles[kind] && v.fives.some((f) => f.kind === kind)).map(([kind, label, text, button, photo, alt]) => (
+                <a key={kind} href={v.tiles[kind].href} data-frame={"1"} style={{"position": "relative", "display": "block", "overflow": "hidden", "borderRadius": "20px", "background": v.tiles[kind].tint, "color": "#F2EFE8", "aspectRatio": "4/5"}}>
+                  <img data-lum={"1"} src={photo} alt={alt} loading={"lazy"} style={{"position": "absolute", "inset": "0", "width": "100%", "height": "100%", "objectFit": "cover", "objectPosition": "50% 30%"}} />
+                  <span aria-hidden={"true"} style={{"position": "absolute", "inset": "0", "background": "linear-gradient(180deg,rgba(20,20,22,0) 45%,rgba(20,20,22,.78))"}} />
+                  <span style={{"position": "absolute", "left": "20px", "right": "20px", "bottom": "20px", "display": "block"}}>
+                    <span style={{"display": "block", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(30px,4.4vw,52px)", "lineHeight": "1.1", "letterSpacing": ".04em"}}>
+                      {label}
+                    </span>
+                    <span style={{"display": "block", "marginTop": "6px", "fontSize": "14px", "lineHeight": "1.6", "color": "#E4E1D8"}}>
+                      {text}
+                    </span>
+                    <span style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "marginTop": "14px", "minHeight": "46px", "padding": "0 28px", "borderRadius": "99px", "background": "#F2EFE8", "color": "#141416", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                      {button}
+                    </span>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <p style={{"margin": "20px 0 0", "maxWidth": "620px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
+              {t.pair_combo}
+            </p>
+          </div>
+        </section>
+      ),
       five: (
-        <section data-pin={"five"} data-tone={"light"} style={css(`height:${v.fiveH}`)}>
-          <div className={"stage vh"} style={css(v.stageStyle)}>
+        <>
+          {(v.fives || []).map((f) => (
+        <section key={f.kind} data-pin={"five"} data-kind={f.kind} data-tone={"light"} style={css(`height:${f.fiveH}`)}>
+          <div className={"stage vh"} style={css(f.stageStyle)}>
             <div className={"copy"}>
               <p style={{"margin": "0", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                {v.cur?.count}
+                {f.kind === 'hoodie' ? t.five_hoodie_label : f.kind === 'tee' ? t.five_tee_label : t.five_cargo_label}{" · "}{f.cur?.count}
               </p>
               <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(32px,4.4vw,64px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "8px"}}>
-                {v.cur?.n}
+                {f.cur?.n}
               </h2>
               <p style={{"margin": "4px 0 0", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
-                {v.cur?.meta}
+                {f.cur?.meta}
               </p>
               <p style={{"margin": "12px 0 0", "maxWidth": "400px", "fontSize": "clamp(17px,1.9vw,24px)", "lineHeight": "1.5"}}>
-                {v.cur?.line}
+                {f.cur?.line}
               </p>
               <p className={"hide-s"} style={{"margin": "12px 0 0", "maxWidth": "400px", "fontSize": "14px", "lineHeight": "1.9", "color": "#4A4945"}}>
-                {v.cur?.story}
+                {f.cur?.story}
               </p>
               <div style={{"display": "flex", "flexWrap": "wrap", "alignItems": "center", "gap": "10px 20px", "marginTop": "16px"}}>
-                <a href={v.cur?.href} style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "52px", "padding": "0 34px", "borderRadius": "99px", "background": "#141416", "color": "#F2EFE8", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                <a href={f.cur?.href} style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "52px", "padding": "0 34px", "borderRadius": "99px", "background": "#141416", "color": "#F2EFE8", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                   {t.five_button}
                 </a>
                 <span style={{"fontSize": "15px"}}>
-                  {v.price}
+                  {f.price}
                 </span>
               </div>
               <div style={{"display": "flex", "gap": "2px", "marginTop": "12px", "marginBottom": "62px"}}>
-                {(v.items || []).map((it, i_it) => (
+                {(f.items || []).map((it, i_it) => (
                   <Fragment key={i_it}>
                     <button type={"button"} aria-label={it?.label} aria-pressed={it?.on} onClick={it?.jump} style={{"width": "48px", "height": "44px", "padding": "0", "background": "none", "border": "0"}}>
                       <span style={css(it?.bar)} />
@@ -291,7 +344,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
               </div>
             </div>
             <div className={"visual"}>
-              {(v.items || []).map((it, i_it) => (
+              {(f.items || []).map((it, i_it) => (
                 <Fragment key={i_it}>
                   <img data-lum={"1"} src={it?.img} alt={it?.alt} aria-hidden={it?.hidden} style={css(it?.imgStyle)} />
                 </Fragment>
@@ -299,6 +352,9 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
             </div>
           </div>
         </section>
+      
+          ))}
+        </>
       ),
       gallery: (
         <section data-tone={"light"} aria-label={"Photo gallery"} className={"shots"}>
@@ -314,42 +370,49 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
         </section>
       ),
       rail: (
-        <section data-sec={"rail"} data-tone={"light"} style={{"boxSizing": "border-box", "padding": "48px 0 40px", "background": "#E9E7E3"}}>
-          <div style={{"display": "flex", "flexWrap": "wrap", "justifyContent": "space-between", "alignItems": "flex-end", "gap": "8px", "padding": "0 18px 18px"}}>
-            <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(24px,3.4vw,44px)", "lineHeight": "1.18", "letterSpacing": ".04em"}}>
-              {t.rail_title}
-            </h2>
-            <div style={{"display": "flex", "gap": "24px"}}>
-              <button type={"button"} onClick={v.prev} style={{"minHeight": "44px", "padding": "0", "background": "none", "border": "0", "color": "inherit", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                {"← Previous"}
-              </button>
-              <button type={"button"} onClick={v.next} style={{"minHeight": "44px", "padding": "0", "background": "none", "border": "0", "color": "inherit", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                {"Next →"}
-              </button>
+        <section data-sec={"rail"} data-tone={"light"} style={{"boxSizing": "border-box", "padding": "48px 0 24px", "background": "#E9E7E3"}}>
+          <h2 style={{"margin": "0", "padding": "0 18px 6px", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(24px,3.4vw,44px)", "lineHeight": "1.18", "letterSpacing": ".04em"}}>
+            {t.rail_title}
+          </h2>
+          {(v.rails || []).map((rl) => (
+            <div key={rl.kind} data-railbox={"1"} style={{"padding": "18px 0 22px"}}>
+              <div style={{"display": "flex", "flexWrap": "wrap", "justifyContent": "space-between", "alignItems": "flex-end", "gap": "8px", "padding": "0 18px 14px"}}>
+                <h3 style={{"margin": "0", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                  {rl.kind === 'hoodie' ? t.rail_hoodies : rl.kind === 'tee' ? t.rail_tees : t.rail_cargos}
+                </h3>
+                <div style={{"display": "flex", "gap": "24px"}}>
+                  <button type={"button"} onClick={v.prev} style={{"minHeight": "44px", "padding": "0", "background": "none", "border": "0", "color": "inherit", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                    {"← Previous"}
+                  </button>
+                  <button type={"button"} onClick={v.next} style={{"minHeight": "44px", "padding": "0", "background": "none", "border": "0", "color": "inherit", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                    {"Next →"}
+                  </button>
+                </div>
+              </div>
+              <div className={"rail"} data-rail={"1"} style={{"padding": "0 18px", "scrollPadding": "0 18px"}}>
+                {(rl.items || []).map((x, i_x) => (
+                  <Fragment key={i_x}>
+                    <a href={x?.href} style={{"flex": "0 0 clamp(230px,30vw,380px)", "display": "block"}}>
+                      <span data-frame={"1"} className={"par"} style={css(`display:block;background:${x?.tint}`)}>
+                        <img data-lum={"1"} data-par={"30"} src={x?.img} alt={x?.alt} loading={"lazy"} style={{"display": "block", "width": "100%", "aspectRatio": "4/5", "objectFit": "cover"}} />
+                      </span>
+                      <span style={{"display": "flex", "justifyContent": "space-between", "gap": "12px", "marginTop": "12px"}}>
+                        <span style={{"fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                          {x?.n}
+                        </span>
+                        <span style={{"fontSize": "14px"}}>
+                          {x?.price}
+                        </span>
+                      </span>
+                      <span style={{"display": "block", "marginTop": "2px", "fontSize": "14px", "color": "#4A4945"}}>
+                        {x?.sub}
+                      </span>
+                    </a>
+                  </Fragment>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className={"rail"} data-rail={"1"} style={{"padding": "0 18px", "scrollPadding": "0 18px"}}>
-            {(v.railItems || []).map((x, i_x) => (
-              <Fragment key={i_x}>
-                <a href={x?.href} style={{"flex": "0 0 clamp(230px,30vw,380px)", "display": "block"}}>
-                  <span data-frame={"1"} className={"par"} style={css(`display:block;background:${x?.tint}`)}>
-                    <img data-lum={"1"} data-par={"30"} src={x?.img} alt={x?.alt} style={{"display": "block", "width": "100%", "aspectRatio": "4/5", "objectFit": "cover"}} />
-                  </span>
-                  <span style={{"display": "flex", "justifyContent": "space-between", "gap": "12px", "marginTop": "12px"}}>
-                    <span style={{"fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                      {x?.n}
-                    </span>
-                    <span style={{"fontSize": "14px"}}>
-                      {x?.price}
-                    </span>
-                  </span>
-                  <span style={{"display": "block", "marginTop": "2px", "fontSize": "14px", "color": "#4A4945"}}>
-                    {x?.sub}
-                  </span>
-                </a>
-              </Fragment>
-            ))}
-          </div>
+          ))}
         </section>
       ),
       fit: (
@@ -464,13 +527,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
               <a href={"/"} style={{"display": "flex", "alignItems": "center", "minHeight": "50px", "borderTop": "1px solid #CFCBC2", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                 {"Home"}
               </a>
-              {(v.menuLinks || []).map((ml, i_ml) => (
-                <Fragment key={i_ml}>
-                  <a href={ml?.href} style={{"display": "flex", "alignItems": "center", "minHeight": "50px", "borderTop": "1px solid #CFCBC2", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                    {ml?.label}
-                  </a>
-                </Fragment>
-              ))}
+              <MenuShop D={this.props.D} current={null} />
               <a href={"/about"} style={{"display": "flex", "alignItems": "center", "minHeight": "50px", "borderTop": "1px solid #CFCBC2", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                 {"Our story"}
               </a>

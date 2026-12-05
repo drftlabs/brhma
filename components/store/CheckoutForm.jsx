@@ -38,9 +38,13 @@ export default function CheckoutForm() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [method, setMethod] = useState('online');
+  const pick = useRef(null); // the pay button the customer pressed
   const [codeInput, setCodeInput] = useState('');
   const [code, setCode] = useState('');
   const [codeMessage, setCodeMessage] = useState('');
+  const [waOptin, setWaOptin] = useState(false);
+  // The WhatsApp cart reminder opens checkout with its discount code ready.
+  useEffect(() => { const c = new URLSearchParams(location.search).get('code'); if (c) setCode(c.trim().toUpperCase().slice(0, 40)); }, []);
   const [quote, setQuote] = useState(null);
   const [quoteError, setQuoteError] = useState('');
   const [notice, setNotice] = useState('');
@@ -93,9 +97,9 @@ export default function CheckoutForm() {
   // Saved quietly so the shop can send one reminder if checkout is left unfinished.
   useEffect(() => {
     if (!cart.length || (!isEmail(form.email) && !isPhone(form.phone))) return undefined;
-    const t = setTimeout(() => api('/api/checkout/abandoned', { sessionId: sessionId(), name: form.name, email: form.email, phone: form.phone, cart: toCartPayload(cart) }), 2000);
+    const t = setTimeout(() => api('/api/checkout/abandoned', { sessionId: sessionId(), name: form.name, email: form.email, phone: form.phone, cart: toCartPayload(cart), whatsappOptin: waOptin }), 2000);
     return () => clearTimeout(t);
-  }, [form.name, form.email, form.phone, bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [form.name, form.email, form.phone, bagKey, waOptin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = quote ? (method === 'cod' && quote.cod ? quote.cod : quote.online) : null;
 
@@ -112,7 +116,8 @@ export default function CheckoutForm() {
 
   const create = useCallback(async (data, otpToken) => {
     setBusy(true); setNotice('');
-    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: withGeo(data), method, discountCode: code, otpToken, expectedTotal: totals?.total, sessionId: sessionId() });
+    const m = pick.current || method; const tot = m === 'cod' && quote?.cod ? quote.cod : quote?.online;
+    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: withGeo(data), method: m, discountCode: code, otpToken, expectedTotal: tot?.total, sessionId: sessionId() });
     setOtp(false);
     if (!r.ok) {
       setBusy(false);
@@ -139,11 +144,12 @@ export default function CheckoutForm() {
     });
     pay.on('payment.failed', (e) => setNotice(e?.error?.description || 'The payment failed. Try again or choose another way to pay.'));
     pay.open();
-  }, [cart, method, code, totals, settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cart, method, code, quote, settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (e) => {
     e.preventDefault();
-    if (busy || !totals) return;
+    const m = pick.current || method; const tot = m === 'cod' && quote?.cod ? quote.cod : quote?.online;
+    if (busy || !tot) return;
     const check = validateCustomer(form);
     if (!check.ok) {
       setErrors(check.errors);
@@ -152,7 +158,7 @@ export default function CheckoutForm() {
       return;
     }
     setErrors({}); setForm(check.data); save('brhma_customer', check.data);
-    if (method === 'cod' && totals.due_now === 0 && settings.commerce.cod_otp_required) { setNotice(''); setOtp(true); return; }
+    if (m === 'cod' && tot.due_now === 0 && settings.commerce.cod_otp_required) { setNotice(''); setOtp(true); return; }
     create(check.data);
   };
 
@@ -164,7 +170,12 @@ export default function CheckoutForm() {
       <input id={'co-' + k} name={k} data-clarity-unmask="True" value={form[k]} onChange={set(k)} aria-invalid={Boolean(errors[k])} aria-describedby={errors[k] ? `co-${k}-error` : undefined} required {...props} />
     </Field>
   );
-  const payLabel = !totals ? 'Please wait…' : method === 'online' ? `Pay ${rupees(totals.total)}` : totals.due_now > 0 ? `Pay ${rupees(totals.due_now)} now` : `Place order · ${rupees(totals.total)}`;
+  const cmt = settings.commerce || {};
+  const on = quote?.online; const cd = quote?.cod;
+  const offText = !on ? '' : on.prepaid_discount > 0 ? `${cmt.prepaid_discount_type === 'percent' ? Number(cmt.prepaid_discount_value) + '% off · ' : ''}${rupees(on.prepaid_discount)} off` : on.shipping === 0 ? 'Free shipping' : 'UPI, cards, net banking, wallets';
+  const codText = !cd ? '' : cd.cod_fee > 0 ? `${rupees(cd.cod_fee)} COD charge` : 'No COD charge';
+  const codAmount = !cd ? '' : cd.due_now > 0 ? `Pay ${rupees(cd.due_now)} now, ${rupees(cd.due_on_delivery)} on delivery` : `Pay cash on delivery ${rupees(cd.total)}`;
+  const press = (m) => () => { pick.current = m; setMethod(m); };
 
   return (
     <form ref={formRef} className="s-form" onSubmit={submit} noValidate>
@@ -175,6 +186,7 @@ export default function CheckoutForm() {
         <Field id="co-phone" label="Phone number" error={errors.phone}>
           <div className="s-prefix"><span>+91</span><input id="co-phone" name="phone" data-clarity-unmask="True" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} aria-invalid={Boolean(errors.phone)} required /></div>
         </Field>
+        <label className="s-optin"><input type="checkbox" checked={waOptin} onChange={(e) => setWaOptin(e.target.checked)} /> <span>WhatsApp me a reminder, with a discount, if I don't finish this order. Order updates are sent either way.</span></label>
         <AddressFields form={form} patch={patch} errors={errors} clearError={clearError} google={Boolean(googleOn)} geo={geo} setGeo={setGeo} onPinInfo={setPinInfo} />
       </fieldset>
 
@@ -189,29 +201,14 @@ export default function CheckoutForm() {
       </fieldset>
 
       <fieldset>
-        <legend>Payment</legend>
-        <label className={'s-pay' + (method === 'online' ? ' s-on' : '')}>
-          <input type="radio" name="method" checked={method === 'online'} onChange={() => setMethod('online')} />
-          <span><strong>Pay online</strong><small>UPI, cards, net banking, wallets</small></span>
-          {quote && <em>{quote.online.prepaid_discount > 0 ? `SAVE ${rupees(quote.online.prepaid_discount)}` : quote.online.shipping === 0 ? 'FREE SHIPPING' : `${rupees(quote.online.shipping)} shipping`}</em>}
-        </label>
-        {quote?.cod && !codBlocked && (
-          <label className={'s-pay' + (method === 'cod' ? ' s-on' : '')}>
-            <input type="radio" name="method" checked={method === 'cod'} onChange={() => setMethod('cod')} />
-            <span><strong>Cash on delivery</strong><small>{quote.cod.due_now > 0 ? `${rupees(quote.cod.due_now)} now, ${rupees(quote.cod.due_on_delivery)} on delivery` : 'Pay everything on delivery'}</small></span>
-            <em>{quote.cod.cod_fee > 0 ? `${rupees(quote.cod.cod_fee)} COD charges` : 'No COD charges'}</em>
-          </label>
-        )}
-      </fieldset>
-
-      <fieldset>
         <legend>Order summary</legend>
         <ul className="s-mini" data-clarity-unmask="True">
-          {(quote?.lines || cart).map((l) => <li key={l.productId + l.size}><img src={l.image} alt="" /><span>{l.name}<small>Size {l.size} × {l.qty}</small></span><b>{rupees(l.price * l.qty)}</b></li>)}
+          {(quote?.lines || cart).map((l) => <li key={l.productId + l.size + (l.bundle || '')}><img src={l.image} alt="" /><span>{l.name}<small>Size {l.size} × {l.qty}{l.bundle ? ' · element combo' : ''}</small></span><b>{rupees(l.price * l.qty)}</b></li>)}
         </ul>
         {totals && (
           <div data-clarity-unmask="True">
             <p className="s-row"><span>Subtotal</span><span>{rupees(totals.subtotal)}</span></p>
+            {totals.bundle_discount > 0 && <p className="s-row"><span>Element combo (20% off)</span><span>−{rupees(totals.bundle_discount)}</span></p>}
             {totals.discount_amount > 0 && <p className="s-row"><span>Discount</span><span>−{rupees(totals.discount_amount)}</span></p>}
             {totals.prepaid_discount > 0 && <p className="s-row"><span>Prepaid discount</span><span>−{rupees(totals.prepaid_discount)}</span></p>}
             <p className="s-row"><span>Shipping</span><span>{totals.shipping ? rupees(totals.shipping) : 'Free'}</span></p>
@@ -224,9 +221,19 @@ export default function CheckoutForm() {
       </fieldset>
 
       <p className="s-sub">By ordering you accept our <a href="/policies/terms" target="_blank" rel="noopener">Terms</a> and <a href="/policies/privacy" target="_blank" rel="noopener">Privacy Policy</a>, including order messages by email, phone and WhatsApp.</p>
-      <div className="s-sticky">
+      <div className="s-sticky s-payrow">
         {notice && <p className="s-error" role="alert">{notice}</p>}
-        <button type="submit" className="s-btn s-full" disabled={busy || !totals}>{busy ? 'Please wait…' : payLabel}</button>
+        <h2 className="s-paytitle">Choose how to pay</h2>
+        <button type="submit" className="s-paybtn s-paybtn-online" disabled={busy || !on} onClick={press('online')} data-pay="online">
+          <small>{busy && method === 'online' ? 'Please wait…' : 'Pay online · ' + offText}</small>
+          <strong>{on ? `Pay online ${rupees(on.total)}` : 'Please wait…'}</strong>
+        </button>
+        {cd && !codBlocked && (
+          <button type="submit" className="s-paybtn s-paybtn-cod" disabled={busy || !cd} onClick={press('cod')} data-pay="cod">
+            <small>{busy && method === 'cod' ? 'Please wait…' : 'Cash on delivery · ' + codText}</small>
+            <strong>{codAmount}</strong>
+          </button>
+        )}
       </div>
       {otp && <OtpModal phone={normalisePhone(form.phone)} onEdit={() => { setOtp(false); setTimeout(() => formRef.current?.querySelector('#co-phone')?.focus(), 60); }} onVerified={(token) => create(validateCustomer(form).data, token)} />}
     </form>

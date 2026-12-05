@@ -18,6 +18,7 @@ export default function OrderView({ order: o }) {
       </ul>
       <p className="s-row"><span>Subtotal</span><span>{rupees(o.subtotal)}</span></p>
       {o.prepaidDiscount > 0 && <p className="s-row"><span>Prepaid discount</span><span>−{rupees(o.prepaidDiscount)}</span></p>}
+      {o.bundleDiscount > 0 && <p className="s-row"><span>Element combo (20% off)</span><span>−{rupees(o.bundleDiscount)}</span></p>}
       {o.discount > 0 && <p className="s-row"><span>Discount</span><span>−{rupees(o.discount)}</span></p>}
       <p className="s-row"><span>Shipping</span><span>{o.shipping ? rupees(o.shipping) : 'Free'}</span></p>
       {o.codFee > 0 && <p className="s-row"><span>COD charges</span><span>{rupees(o.codFee)}</span></p>}

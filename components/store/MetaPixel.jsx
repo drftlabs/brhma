@@ -9,7 +9,7 @@ export default function MetaPixel() {
   const { settings } = useStore();
   const id = cleanPixelId(settings.store.meta_pixel_id);
   const path = usePathname();
-  const on = PIXEL_ID.test(id) && !path.startsWith('/admin');
+  const on = PIXEL_ID.test(id) && !path.startsWith('/admin') && !path.startsWith('/o/') && !path.startsWith('/r/');
 
   // Runs before any page's own events, so the first ones are not lost.
   useLayoutEffect(() => {

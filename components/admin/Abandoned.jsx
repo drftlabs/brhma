@@ -22,6 +22,7 @@ export default function Abandoned() {
         { k: 'value', label: 'Value', render: (r) => rupees(r.value) },
         { k: 'rec', label: 'Why did they leave?', render: (r) => (r.visitor ? <><WatchLink v={r.visitor} compact /><br /><small>{r.visitor.label}, last action: {r.visitor.lastActionText}</small></> : <small>No visitor record</small>) },
         { k: 'act', label: 'Action', render: (r) => <>
+          {r.wa_reminder_sent_at ? <small>WhatsApp reminder {when(r.wa_reminder_sent_at)}{r.recovery_code ? ` (${r.recovery_code})` : ''}<br /></small> : r.whatsapp_optin && r.phone ? <small>Agreed to a WhatsApp reminder<br /></small> : null}
           {r.reminder_sent_at ? <small>Reminded {when(r.reminder_sent_at)}</small> : r.email && <button type="button" className="s-link" onClick={() => remind(r)}>Email reminder</button>}{' '}
           <button type="button" className="s-link" onClick={() => remove(r)}>Remove</button>
         </> },

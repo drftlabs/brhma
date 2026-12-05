@@ -1,4 +1,5 @@
 'use client';
+import { sortedSizes } from '@/lib/sizes';
 import { useState } from 'react';
 import { api, useData, Status, Title, RangePicker } from './ui';
 import { StockGrid, StockFile } from './BulkStock';
@@ -12,7 +13,7 @@ function Row({ product, onSaved, say }) {
     const r = await api('/api/admin/inventory', { id: product.id, sizes, was: product.sizes, low_stock: low }, 'PATCH');
     say(r.ok ? product.name + ' saved.' : r.data.error); onSaved();
   };
-  const keys = Object.keys(sizes).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const keys = sortedSizes(sizes);
   return (
     <section className="a-card">
       <h2>{product.name} <small>{product.sku}{product.active ? '' : ' · hidden'}</small></h2>

@@ -29,10 +29,12 @@ export function SiteFooter({ bar = false }) {
         <nav aria-label="Brand">
           <a href="/">Home</a>
           <a href="/about">Our story</a>
-          <details>
-            <summary>Drop 01: Elements</summary>
-            {menu.map((p) => <a key={p.slug} href={'/products/' + p.slug}>{p.name}{p.element ? ` · ${p.element}` : ''}</a>)}
-          </details>
+          {[['hoodie', 'Hoodies'], ['tee', 'T-shirts'], ['jogger', 'Cargos']].map(([kind, label]) => (
+            <details key={kind}>
+              <summary>{label}</summary>
+              {menu.filter((p) => p.kind === kind).map((p) => <a key={p.slug} href={'/products/' + p.slug}>{p.short || p.name}{p.element ? ` · ${p.element}` : ''}</a>)}
+            </details>
+          ))}
         </nav>
         <nav aria-label="Policies and contact">
           <PolicyLink slug="privacy">Privacy Policy</PolicyLink>

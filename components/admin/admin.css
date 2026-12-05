@@ -146,3 +146,4 @@
 /* Visitors and recording links */
 .a-watch small{display:block;color:var(--sub)}
 .a-watch a{font-weight:500}
+.a-count { display: inline-block; margin-left: 8px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #b3261e; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }

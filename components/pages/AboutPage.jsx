@@ -4,6 +4,7 @@ import { Component, Fragment } from 'react';
 import { SiteFooter, MenuExtras } from '@/components/store/FooterLinks';
 import { css } from '@/components/pages/css';
 import { lines } from '@/components/pages/text';
+import MenuShop from '@/components/pages/MenuShop';
 import './site.css';
 
 const PagePhoto = ({ src, alt }) => (src ? <figure data-tone={"light"} className={"story-photo"}><img src={src} alt={alt} loading={"lazy"} /></figure> : null);
@@ -109,7 +110,7 @@ move(r) {
 }
 renderVals() {
 return { ...this.menuVals(), bag: this.props.cartCount, showBag: () => this.props.actions.openBag(),
-menuLinks: this.props.D.map((x) => ({ href: '/products/' + x.k, label: x.n + ' · ' + x.el })), onScroll: (e) => this.move(e.currentTarget) };
+onScroll: (e) => this.move(e.currentTarget) };
 }
 componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-scroller]')?.dispatchEvent(new Event('scroll'))); }
   render() {
@@ -332,6 +333,73 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
                 </div>
               </div>
             </section>
+            <section data-tone={"light"} style={{"background": "#E9E7E3", "padding": "96px 24px"}}>
+              <div style={{"maxWidth": "820px", "margin": "0 auto"}}>
+                <p style={{"margin": "0", "fontSize": "10px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase", "color": "#4A4945"}}>
+                  {t.make_eyebrow}
+                </p>
+                <h2 style={{"margin": "0", "fontWeight": "200", "textTransform": "uppercase", "fontSize": "clamp(34px,6.4vw,80px)", "lineHeight": "1.18", "letterSpacing": ".04em", "marginTop": "14px"}}>
+                  {lines(t.make_title)}
+                </h2>
+                <p style={{"margin": "18px 0 0", "maxWidth": "520px", "fontSize": "clamp(16px,1.9vw,19px)", "lineHeight": "1.85", "color": "inherit"}}>
+                  {lines(t.make_text)}
+                </p>
+                <div style={{"marginTop": "40px"}}>
+                  <div style={{"display": "flex", "gap": "22px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0", "overflow": "hidden"}}>
+                    <span style={{"flex": "0 0 70px", "fontSize": "34px", "fontWeight": "200", "lineHeight": "1"}}>
+                      {"01"}
+                    </span>
+                    <span>
+                      <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                        {t.m1_a}
+                      </span>
+                      <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
+                        {lines(t.m1_b)}
+                      </span>
+                    </span>
+                  </div>
+                  <div style={{"display": "flex", "gap": "22px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0", "overflow": "hidden"}}>
+                    <span style={{"flex": "0 0 70px", "fontSize": "34px", "fontWeight": "200", "lineHeight": "1"}}>
+                      {"02"}
+                    </span>
+                    <span>
+                      <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                        {t.m2_a}
+                      </span>
+                      <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
+                        {lines(t.m2_b)}
+                      </span>
+                    </span>
+                  </div>
+                  <div style={{"display": "flex", "gap": "22px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0", "overflow": "hidden"}}>
+                    <span style={{"flex": "0 0 70px", "fontSize": "34px", "fontWeight": "200", "lineHeight": "1"}}>
+                      {"03"}
+                    </span>
+                    <span>
+                      <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                        {t.m3_a}
+                      </span>
+                      <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
+                        {lines(t.m3_b)}
+                      </span>
+                    </span>
+                  </div>
+                  <div style={{"display": "flex", "gap": "22px", "alignItems": "baseline", "borderTop": "1px solid #CFCBC2", "padding": "20px 0", "overflow": "hidden"}}>
+                    <span style={{"flex": "0 0 70px", "fontSize": "34px", "fontWeight": "200", "lineHeight": "1"}}>
+                      {"04"}
+                    </span>
+                    <span>
+                      <span style={{"display": "block", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
+                        {t.m4_a}
+                      </span>
+                      <span style={{"display": "block", "marginTop": "6px", "fontSize": "15px", "lineHeight": "1.8", "color": "#4A4945"}}>
+                        {lines(t.m4_b)}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
             <PagePhoto src={t.photo3} alt={t.photo3_alt} />
             <section data-prog={"1"} data-tone={"light"} className={"hz"} style={{"background": "#E9E7E3"}}>
               <div className={"pin"}>
@@ -523,13 +591,7 @@ componentDidMount() { requestAnimationFrame(() => this.el?.querySelector('[data-
               <a href={"/"} style={{"display": "flex", "alignItems": "center", "minHeight": "50px", "borderTop": "1px solid #CFCBC2", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                 {"Home"}
               </a>
-              {(v.menuLinks || []).map((ml, i_ml) => (
-                <Fragment key={i_ml}>
-                  <a href={ml?.href} style={{"display": "flex", "alignItems": "center", "minHeight": "50px", "borderTop": "1px solid #CFCBC2", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
-                    {ml?.label}
-                  </a>
-                </Fragment>
-              ))}
+              <MenuShop D={this.props.D} current={null} />
               <a href={"/about"} style={{"display": "flex", "alignItems": "center", "minHeight": "50px", "borderTop": "1px solid #CFCBC2", "fontSize": "12px", "fontWeight": "500", "letterSpacing": ".28em", "textTransform": "uppercase"}}>
                 {"Our story"}
               </a>

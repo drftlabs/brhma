@@ -25,7 +25,8 @@ export default function OrderDetail({ id }) {
     setBusy(false);
     if (!r.ok) { setMessage(r.data.error); return; }
     setShip(null); setCancel(null); setNotes(null);
-    setMessage(r.data.whatsappSent ? 'WhatsApp message sent to the customer.' : r.data.emailed === true ? 'Saved. Email sent to the customer.' : r.data.emailed === false && ['ship', 'deliver', 'cancel'].includes(body.action) && !pending ? 'Saved, but no email was sent. Check the Resend settings.' : 'Saved.');
+    const wa = r.data.whatsapp === 'sent' ? ' WhatsApp message sent.' : r.data.whatsapp === 'failed' ? ' The WhatsApp message could not be sent: see WhatsApp messages below.' : '';
+    setMessage(r.data.whatsappSent ? 'WhatsApp message sent to the customer.' : wa && r.data.emailed !== true ? 'Saved.' + wa : r.data.emailed === true && wa ? 'Saved. Email sent.' + wa : r.data.emailed === true ? 'Saved. Email sent to the customer.' : r.data.emailed === false && ['ship', 'deliver', 'cancel'].includes(body.action) && !pending ? 'Saved, but no email was sent. Check the Resend settings.' : 'Saved.');
     reload();
   };
   const del = async () => {
@@ -49,6 +50,13 @@ export default function OrderDetail({ id }) {
         </div>
       )}
       {o.address_check_result === 'pass' && <p className="s-sub">Address check passed{o.address_source ? ` (${o.address_source === 'gps' ? 'current location' : o.address_source === 'google' ? 'Google suggestion' : 'typed'})` : ''}.</p>}
+      {(data.edits || []).length > 0 && (
+        <div className="a-alert" role="note">
+          <b>The customer edited this order{o.edit_count > 1 ? ` ${o.edit_count} times` : ''}.</b> Last edit {when(o.edited_at)}.
+          {data.edits.slice(0, 5).map((e) => <div key={e.id}><small>{when(e.created_at)}</small><ul>{(e.summary || []).map((t, i) => <li key={i}>{t}</li>)}</ul></div>)}
+          <p className="s-sub">Check the items before you pack. The customer cannot edit once you mark the order shipped.</p>
+        </div>
+      )}
       <p className="s-error" role="status">{message}</p>
 
       {!pending && !closed && (
@@ -70,6 +78,7 @@ export default function OrderDetail({ id }) {
           <h2>Items</h2>
           <ul className="s-mini">{o.items.map((i, n) => <li key={n}><img src={i.image} alt="" /><span>{i.name}<small>Size {i.size} × {i.qty}{i.short ? ' · NOT ENOUGH STOCK' : ''}</small></span><b>{rupees(i.price * i.qty)}</b></li>)}</ul>
           <p className="s-row"><span>Subtotal</span><span>{rupees(o.subtotal)}</span></p>
+          {o.bundle_discount > 0 && <p className="s-row"><span>Element combo (20% off)</span><span>−{rupees(o.bundle_discount)}</span></p>}
           {o.prepaid_discount > 0 && <p className="s-row"><span>Prepaid discount</span><span>−{rupees(o.prepaid_discount)}</span></p>}
           {o.discount_amount > 0 && <p className="s-row"><span>Discount {o.discount_code}</span><span>−{rupees(o.discount_amount)}</span></p>}
           <p className="s-row"><span>Shipping</span><span>{rupees(o.shipping)}</span></p>
@@ -86,6 +95,7 @@ export default function OrderDetail({ id }) {
           <h2>History</h2>
           <p className="s-sub">Created {when(o.created_at)}{Object.entries(o.stage_times || {}).map(([k, v]) => <span key={k}><br />{k.replace(/_/g, ' ')}: {when(v)}</span>)}{o.cod_collected_at && <><br />COD collected: {when(o.cod_collected_at)}</>}{o.refunded_at && <><br />Refunded: {when(o.refunded_at)}</>}{o.cancel_reason && <><br />Reason: {o.cancel_reason}</>}</p>
           {o.razorpay_order_id && <p className="s-sub">Razorpay order {o.razorpay_order_id}{o.razorpay_payment_id && <><br />Payment {o.razorpay_payment_id}</>}</p>}
+          {(data.sent || []).length > 0 && <><h2>WhatsApp messages</h2><p className="s-sub">{data.sent.map((m, i) => <span key={i}>{when(m.created_at)}: {({ order_placed: 'Order placed', order_shipped: 'Shipped', order_delivered: 'Delivered' })[m.kind] || m.kind}, {m.error_code ? `failed (${m.error_code})` : 'handed to WhatsApp'}<br /></span>)}</p></>}
           <h2>Visitor and recording</h2><VisitorTimeline v={data.visitor} />
           {data.whatsapp.length > 0 && <><h2>WhatsApp code delivery</h2><p className="s-sub">{data.whatsapp.map((w, i) => <span key={i}>{when(w.created_at)}: {w.status}{w.error_code ? ` (${w.error_code} ${w.error_text || ''})` : ''}<br /></span>)}</p></>}
           <h2>Staff notes</h2>

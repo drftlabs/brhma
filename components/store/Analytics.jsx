@@ -7,7 +7,7 @@ import { load, save, track } from './client';
 export default function Analytics() {
   const path = usePathname();
   useEffect(() => {
-    if (path.startsWith('/admin')) return undefined;
+    if (path.startsWith('/admin') || path.startsWith('/o/') || path.startsWith('/r/')) return undefined; // private links
     const params = new URLSearchParams(location.search);
     let first = load('brhma_source', null);
     if (params.get('utm_source') || !first) {

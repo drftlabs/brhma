@@ -45,4 +45,4 @@ export async function api(url, body, method) {
     return { ok: res.ok, status: res.status, data };
   } catch { return { ok: false, status: 0, data: { error: 'No connection. Check your internet and try again.' } }; }
 }
-export const toCartPayload = (cart) => cart.map((l) => ({ productId: l.productId, size: l.size, color: l.color, qty: l.qty }));
+export const toCartPayload = (cart) => cart.map((l) => ({ productId: l.productId, size: l.size, color: l.color, qty: l.qty, bundle: l.bundle || '' }));

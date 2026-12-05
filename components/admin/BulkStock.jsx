@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { api, downloadFile, readCsvFile, Check } from './ui';
 
-const bySize = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+import { compareSizes as bySize } from '@/lib/sizes';
 
 /** Every product and size in one grid. Only the cells you change are saved. */
 export function StockGrid({ products, onSaved, say }) {

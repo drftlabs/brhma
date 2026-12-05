@@ -13,11 +13,13 @@ export default function Orders() {
   const [page, setPage] = useState(0);
   useEffect(() => { const t = setTimeout(() => { setQ(text); setPage(0); }, 350); return () => clearTimeout(t); }, [text]);
   const [method, setMethod] = useState('');
+  const [edited, setEdited] = useState(false);
+  const alerts = useData('/api/admin/notifications');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState('');
-  const filters = new URLSearchParams({ status, q, method, from, to }).toString();
+  const filters = new URLSearchParams({ status, q, method, from, to, ...(edited ? { edited: '1' } : {}) }).toString();
   const { data, error, loading } = useData(`/api/admin/orders?${filters}&page=${page}`);
   const filter = (set) => (e) => { set(e.target.value); setPage(0); setNote(''); };
   const exportCsv = async (layout) => { setBusy(layout); setNote(''); setNote(await downloadFile(`/api/admin/orders/export?${filters}&layout=${layout}`)); setBusy(''); };
@@ -31,7 +33,13 @@ export default function Orders() {
         </select>
         <select aria-label="Payment method" value={method} onChange={filter(setMethod)}><option value="">Prepaid and COD</option><option value="online">Prepaid only</option><option value="cod">COD only</option></select>
       </div>
+      {alerts.data?.editedOrders > 0 && (
+        <div className="a-alert" role="status">
+          <b>{alerts.data.editedOrders} order{alerts.data.editedOrders > 1 ? 's' : ''} edited by the customer</b> since you last looked: {alerts.data.latest.map((e, i) => <span key={e.id}>{i ? ', ' : ' '}<Link href={'/admin/orders/' + e.id} prefetch={false}>{e.order_number}</Link></span>)}. Open each to see what changed before you pack it.
+        </div>
+      )}
       <div className="a-filters a-dates">
+        <label><input type="checkbox" checked={edited} onChange={(e) => { setEdited(e.target.checked); setPage(0); }} /> Edited by customer only</label>
         <label>From<input type="date" value={from} max={to || undefined} onChange={filter(setFrom)} /></label>
         <label>To<input type="date" value={to} min={from || undefined} onChange={filter(setTo)} /></label>
         {(from || to) && <button type="button" className="s-link" onClick={() => { setFrom(''); setTo(''); setPage(0); }}>Clear dates</button>}
@@ -46,7 +54,7 @@ export default function Orders() {
       {data && (
         <>
           <Table rows={data.rows} empty="No orders match." columns={[
-            { k: 'order_number', label: 'Order', render: (r) => <><Link href={'/admin/orders/' + r.id} prefetch={false}><b>{r.order_number}</b></Link>{r.flag && <span className="a-badge a-bad">stock short</span>}{r.addressFlag && <span className="a-badge a-bad">check address</span>}</> },
+            { k: 'order_number', label: 'Order', render: (r) => <><Link href={'/admin/orders/' + r.id} prefetch={false}><b>{r.order_number}</b></Link>{r.flag && <span className="a-badge a-bad">stock short</span>}{r.addressFlag && <span className="a-badge a-bad">check address</span>}{r.edited && <span className="a-badge a-bad">edited by customer</span>}</> },
             { k: 'created_at', label: 'Placed', render: (r) => when(r.created_at) },
             { k: 'name', label: 'Customer', render: (r) => `${r.name}, ${r.city}` },
             { k: 'items', label: 'Pieces' },

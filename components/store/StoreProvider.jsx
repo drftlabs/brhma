@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { api, load, save, track } from './client';
 import { pixel } from './pixel';
 import { lineData } from '@/lib/meta-pixel';
+import { newBundleId } from '@/lib/bundle';
 import Modal, { CloseIcon } from './Modal';
 import CartDrawer from './CartDrawer';
 import CheckoutForm from './CheckoutForm';
@@ -13,7 +14,7 @@ import { ContactCard } from './FooterLinks';
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
-const lineKey = (l) => [l.productId, l.size, l.color || ''].join('|');
+const lineKey = (l) => [l.productId, l.size, l.color || '', l.bundle || ''].join('|');
 
 export default function StoreProvider({ settings, menu, policies, googleOn = false, children }) {
   const path = usePathname();
@@ -69,6 +70,16 @@ export default function StoreProvider({ settings, menu, policies, googleOn = fal
       setCart((old) => (old.some((l) => l.productId === product.id && l.size === size) ? old : [...old, { productId: product.id, slug: product.k, name: product.n, image: product.img, price: product.price, size, color: '', qty: 1, max: Number(product.sizes?.[size]) || 1 }]));
       track('cart'); pixel('AddToCart', lineData([{ id: product.k, price: product.price, qty: 1 }])); setPanel('checkout');
     },
+    // The element combo: a hoodie and its matching cargo jogger, each in its own size, added together. The 20% is worked out by the server.
+    addBundle: (hoodie, hoodieSize, jogger, joggerSize, then = 'bag') => {
+      const bundle = newBundleId();
+      const mk = (p, size) => ({ productId: p.id, slug: p.k, name: p.n, image: p.img, price: p.price, size, color: '', qty: 1, max: 1, bundle });
+      setCart((old) => [...old, mk(hoodie, hoodieSize), mk(jogger, joggerSize)]);
+      track('cart');
+      pixel('AddToCart', lineData([{ id: hoodie.k, price: hoodie.price, qty: 1 }, { id: jogger.k, price: jogger.price, qty: 1 }]));
+      setPanel(then);
+    },
+    buyBundle: (hoodie, hoodieSize, jogger, joggerSize) => actions.addBundle(hoodie, hoodieSize, jogger, joggerSize, 'checkout'),
     openBag: () => setPanel('bag'),
     openCheckout: () => setPanel(location.pathname === '/checkout' ? null : 'checkout'),
     openTrack: () => setPanel('track'),
@@ -95,8 +106,9 @@ export default function StoreProvider({ settings, menu, policies, googleOn = fal
     },
   }), [put, settings]);
 
-  const setQty = useCallback((key, qty) => setCart((old) => old.map((l) => (lineKey(l) === key ? { ...l, qty: Math.max(1, Math.min(10, qty)) } : l))), []);
-  const remove = useCallback((key) => setCart((old) => old.filter((l) => lineKey(l) !== key)), []);
+  const setQty = useCallback((key, qty) => setCart((old) => old.map((l) => (lineKey(l) === key && !l.bundle ? { ...l, qty: Math.max(1, Math.min(10, qty)) } : l))), []);
+  // Removing one half of an element combo removes both, so the discount never stays on a single piece.
+  const remove = useCallback((key) => setCart((old) => { const hit = old.find((l) => lineKey(l) === key); return old.filter((l) => (hit?.bundle ? l.bundle !== hit.bundle : lineKey(l) !== key)); }), []);
   const clear = useCallback(() => setCart([]), []);
   const count = cart.reduce((s, l) => s + l.qty, 0);
 
