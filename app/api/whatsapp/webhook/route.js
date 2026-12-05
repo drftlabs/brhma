@@ -20,5 +20,12 @@ export const POST = route(async (req) => {
     rows.push({ message_id: s.id, phone: String(s.recipient_id || '').replace(/^91/, ''), status: s.status, error_code: s.errors?.[0]?.code?.toString() || null, error_text: s.errors?.[0]?.title || null });
   }
   if (rows.length) await db().from('whatsapp_events').insert(rows.slice(0, 100));
+  // A reply of STOP (or the "Stop messages" button) means no more cart reminders to that number.
+  const stops = [];
+  for (const e of body.entry || []) for (const ch of e.changes || []) for (const m of ch.value?.messages || []) {
+    const said = String(m.button?.text || m.interactive?.button_reply?.title || m.text?.body || '').trim();
+    if (/^(stop|unsubscribe|stop messages|stop promotions)\b/i.test(said)) stops.push({ phone: String(m.from || '').replace(/^91/, '') });
+  }
+  if (stops.length) await db().from('wa_optouts').upsert(stops.filter((r) => /^[6-9]\d{9}$/.test(r.phone)).slice(0, 50), { onConflict: 'phone', ignoreDuplicates: true });
   return json({ ok: true });
 });

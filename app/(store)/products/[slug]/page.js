@@ -8,7 +8,7 @@ export function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = (await getProducts()).find((x) => x.k === slug);
-  return p ? { title: `${p.n} cargo joggers`, description: p.line, openGraph: { images: [p.img] } } : {};
+  return p ? { title: p.full, description: p.line, openGraph: { images: [p.img] } } : {};
 }
 export default async function Product({ params }) {
   const { slug } = await params;

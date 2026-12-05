@@ -6,6 +6,7 @@ import { planAction } from '@/lib/order-actions';
 import { sendAddressConfirm } from '@/lib/whatsapp';
 import { visitorsForSessions } from '@/lib/visitors-load';
 import { emailShipped, emailDelivered, emailCancelled } from '@/lib/email';
+import { notifyShipped, notifyDelivered } from '@/lib/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,10 @@ export const GET = route(async (req, { params }) => {
   const o = await load((await params).id);
   const whatsapp = must(await db().from('whatsapp_events').select('status,error_code,error_text,created_at').eq('phone', o.phone).order('created_at', { ascending: false }).limit(10));
   const visitor = o.session_id ? (await visitorsForSessions([o.session_id]).catch(() => new Map())).get(o.session_id) || null : null;
-  return json({ order: view(o), whatsapp, visitor, canDelete: admin.perms.includes('orders_delete') });
+  const edits = must(await db().from('order_edits').select('id,summary,old_total,new_total,seen_at,created_at').eq('order_id', o.id).order('created_at', { ascending: false }).limit(20));
+  if (edits.some((e) => !e.seen_at)) await db().from('order_edits').update({ seen_at: new Date().toISOString() }).eq('order_id', o.id).is('seen_at', null);
+  const sent = must(await db().from('wa_messages').select('kind,created_at,error_code,message_id').like('ref', o.id + '%').order('created_at', { ascending: false }).limit(10));
+  return json({ order: view(o), whatsapp, edits, sent, visitor, canDelete: admin.perms.includes('orders_delete') });
 });
 
 export const PATCH = route(async (req, { params }) => {
@@ -48,9 +52,10 @@ export const PATCH = route(async (req, { params }) => {
   const rows = must(await db().from('orders').update(plan.changes).eq('id', o.id).eq('status', o.status).select('*'));
   if (!rows.length) throw new CheckoutError('This order just changed. Reload and try again.', 409);
   let emailed = null;
-  if (plan.email === 'shipped') emailed = await emailShipped(rows[0]);
-  if (plan.email === 'delivered') emailed = await emailDelivered(rows[0]);
-  return json({ order: view(rows[0]), emailed });
+  let whatsapp = null;
+  if (plan.email === 'shipped') [emailed, whatsapp] = await Promise.all([emailShipped(rows[0]), notifyShipped(rows[0], Boolean(body.resend))]);
+  if (plan.email === 'delivered') [emailed, whatsapp] = await Promise.all([emailDelivered(rows[0]), notifyDelivered(rows[0])]);
+  return json({ order: view(rows[0]), emailed, whatsapp });
 });
 
 export const DELETE = route(async (req, { params }) => {

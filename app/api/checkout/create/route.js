@@ -58,7 +58,7 @@ export const POST = route(async (req) => {
       latitude: check.geo.lat, longitude: check.geo.lon, address_source: check.geo.source, google_pin: check.geo.googlePin || null,
       address_check_result: check.result, address_check_reasons: check.reasons.map((r) => ({ code: r.code, text: r.text, soft: r.soft })),
       items: lines,
-      subtotal: t.subtotal, discount_code: discount?.code || null, discount_amount: t.discount_amount, prepaid_discount: t.prepaid_discount, shipping: t.shipping, cod_fee: t.cod_fee, total: t.total,
+      subtotal: t.subtotal, discount_code: discount?.code || null, bundle_discount: t.bundle_discount, discount_amount: t.discount_amount, prepaid_discount: t.prepaid_discount, shipping: t.shipping, cod_fee: t.cod_fee, total: t.total,
       due_now: t.due_now, payment_method: method, status: 'pending_payment', stage: 'placed', stage_times: { placed: new Date().toISOString() },
       session_id: String(body.sessionId || '').slice(0, 64) || null,
     }).select('*').single());
