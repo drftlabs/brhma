@@ -1,4 +1,5 @@
 'use client';
+import { rupees } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Modal from './Modal';
 import { api } from './client';
@@ -12,7 +13,7 @@ const WhatsAppIcon = () => (
 );
 
 /** Verifies on the fourth digit. There is deliberately no submit button. */
-export default function OtpModal({ phone, onVerified, onEdit }) {
+export default function OtpModal({ phone, amount, onVerified, onEdit }) {
   const [digits, setDigits] = useState(['', '', '', '']);
   const [message, setMessage] = useState('');
   const [shake, setShake] = useState(false);
@@ -73,6 +74,7 @@ export default function OtpModal({ phone, onVerified, onEdit }) {
       <WhatsAppIcon />
       <h2>WhatsApp confirmation</h2>
       <p>Enter the 4-digit WhatsApp code for confirmation.</p>
+      {amount > 0 && <p className="s-otp-amount">Total payable on delivery (COD): <b>{rupees(amount)}</b></p>}
       <p className="s-sub">+91 ••••••{phone.slice(-4)}<br />Wrong number? <button type="button" className="s-link" onClick={onEdit}>Edit it.</button></p>
       <div className={'s-boxes' + (shake ? ' s-shake' : '')} data-clarity-mask="True" aria-busy={busy}>
         {digits.map((d, i) => (

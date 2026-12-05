@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { api, useData, Status, Title, Table, Dialog, Input } from './ui';
 import { rupees, when } from '@/lib/format';
 
@@ -15,7 +16,7 @@ export default function Customers() {
       <div className="a-filters"><input aria-label="Search customers" placeholder="Search name, email, phone or city" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <Status loading={loading} error={error} />
       {data && <Table rows={rows.slice(0, 300)} columns={[
-        { k: 'name', label: 'Name' }, { k: 'email', label: 'Email' }, { k: 'phone', label: 'Phone' }, { k: 'city', label: 'City', render: (r) => [r.city, r.state].filter(Boolean).join(', ') },
+        { k: 'name', label: 'Name', render: (r) => <Link href={'/admin/customers/' + r.id} prefetch={false}><b>{r.name}</b></Link> }, { k: 'email', label: 'Email' }, { k: 'phone', label: 'Phone' }, { k: 'city', label: 'City', render: (r) => [r.city, r.state].filter(Boolean).join(', ') },
         { k: 'orders_count', label: 'Orders' }, { k: 'total_spent', label: 'Spent', render: (r) => rupees(r.total_spent) }, { k: 'last_order_at', label: 'Last order', render: (r) => when(r.last_order_at) },
         { k: 'notes', label: 'Notes', render: (r) => <button type="button" className="s-link" onClick={() => setEdit({ id: r.id, notes: r.notes || '' })}>{r.notes ? r.notes.slice(0, 30) : 'Add'}</button> },
       ]} />}

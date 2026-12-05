@@ -40,15 +40,27 @@ export default function OrderDetail({ id }) {
     <>
       <Title actions={<Link href="/admin/orders" prefetch={false}>All orders</Link>}>{o.order_number}</Title>
       <p><Badge value={o.status} /> <span className="a-badge a-mute">stage: {o.stage.replace(/_/g, ' ')}</span> <b>{o.payment}</b>{o.phone_verified && <span className="a-badge a-good">phone verified on WhatsApp</span>}</p>
+      {o.repeat_order && (
+        <div className="a-alert" role="note">
+          <b>Repeat order: this is the customer's order number {o.customer_order_no}.</b> Call centre to check it before shipping.
+          {data.customerId && <> <Link href={'/admin/customers/' + data.customerId} prefetch={false}>See the customer profile and their other orders</Link></>}
+        </div>
+      )}
+      {!o.repeat_order && data.customerId && <p className="s-sub"><Link href={'/admin/customers/' + data.customerId} prefetch={false}>Customer profile</Link></p>}
       {o.notes && /SHORTFALL|limit/i.test(o.notes) && <p className="a-alert">{o.notes}</p>}
       {o.address_check_result === 'flag' && (
         <div className="a-alert" role="note">
           <b>Check this address{o.payment_method === 'cod' ? ' before shipping cash on delivery' : ''}.</b>
           <ul>{(o.address_check_reasons || []).map((r, i) => <li key={i}>{r.text}</li>)}</ul>
-          {o.latitude != null && <p><a href={`https://www.google.com/maps/search/?api=1&query=${o.latitude},${o.longitude}`} target="_blank" rel="noopener noreferrer">Open the pinned location in Google Maps</a></p>}
           {!['cancelled', 'refunded', 'delivered'].includes(o.status) && <p><button type="button" className="s-btn s-ghost" disabled={busy} onClick={() => act({ action: 'confirm_address' }, 'Send the customer a WhatsApp message asking them to confirm this address?')}>Ask customer to confirm address on WhatsApp</button>{o.address_confirm_sent_at && <span className="s-sub"> Sent {when(o.address_confirm_sent_at)}.</span>}</p>}
         </div>
       )}
+      <p className="s-sub" data-location>
+        <b>Delivery location:</b>{' '}
+        {o.latitude != null && o.longitude != null
+          ? <><a href={`https://www.google.com/maps/search/?api=1&query=${o.latitude},${o.longitude}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a> ({Number(o.latitude).toFixed(5)}, {Number(o.longitude).toFixed(5)}, {o.address_source === 'gps' ? 'customer\'s current GPS location' : o.address_source === 'google' ? 'Google address suggestion' : 'typed address'})</>
+          : 'no pinned location was captured for this order.'}
+      </p>
       {o.address_check_result === 'pass' && <p className="s-sub">Address check passed{o.address_source ? ` (${o.address_source === 'gps' ? 'current location' : o.address_source === 'google' ? 'Google suggestion' : 'typed'})` : ''}.</p>}
       {(data.edits || []).length > 0 && (
         <div className="a-alert" role="note">

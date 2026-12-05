@@ -239,7 +239,7 @@ export default function CheckoutForm() {
           </button>
         )}
       </div>
-      {otp && <OtpModal phone={normalisePhone(form.phone)} onEdit={() => { setOtp(false); setTimeout(() => formRef.current?.querySelector('#co-phone')?.focus(), 60); }} onVerified={(token) => create(validateCustomer(form).data, token)} />}
+      {otp && <OtpModal phone={normalisePhone(form.phone)} amount={cd?.due_on_delivery ?? cd?.total} onEdit={() => { setOtp(false); setTimeout(() => formRef.current?.querySelector('#co-phone')?.focus(), 60); }} onVerified={(token) => create(validateCustomer(form).data, token)} />}
     </form>
   );
 }

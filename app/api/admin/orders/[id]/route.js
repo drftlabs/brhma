@@ -26,7 +26,9 @@ export const GET = route(async (req, { params }) => {
   const edits = must(await db().from('order_edits').select('id,summary,old_total,new_total,seen_at,created_at').eq('order_id', o.id).order('created_at', { ascending: false }).limit(20));
   if (edits.some((e) => !e.seen_at)) await db().from('order_edits').update({ seen_at: new Date().toISOString() }).eq('order_id', o.id).is('seen_at', null);
   const sent = must(await db().from('wa_messages').select('kind,created_at,error_code,message_id').like('ref', o.id + '%').order('created_at', { ascending: false }).limit(10));
-  return json({ order: view(o), whatsapp, edits, sent, visitor, canDelete: admin.perms.includes('orders_delete') });
+  const email = String(o.email || '').trim().toLowerCase();
+  const customer = email ? must(await db().from('customers').select('id').eq('email', email).maybeSingle()) : null;
+  return json({ customerId: customer?.id || null, order: view(o), whatsapp, edits, sent, visitor, canDelete: admin.perms.includes('orders_delete') });
 });
 
 export const PATCH = route(async (req, { params }) => {

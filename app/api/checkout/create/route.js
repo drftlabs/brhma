@@ -10,6 +10,7 @@ import { confirmOrder } from '@/lib/orders';
 import { successUrl } from '@/lib/email';
 import { currentUser } from '@/lib/supabase-server';
 import { checkAddress } from '@/lib/address-check';
+import { countPriorOrders, repeatInfo } from '@/lib/repeat-orders';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,9 @@ export const POST = route(async (req) => {
   try {
     const number = must(await db().rpc('next_order_number', { p_prefix: commerce.order_prefix }));
     const user = await currentUser().catch(() => null);
+    const repeat = repeatInfo(await countPriorOrders(db(), c.email, c.phone).catch(() => 0));
     order = must(await db().from('orders').insert({
+      ...repeat,
       order_number: number, user_id: user?.id || null,
       name: c.name, email: c.email, phone: c.phone, address: c.address, landmark: c.landmark, pincode: c.pincode, city: check.city, state: check.state,
       latitude: check.geo.lat, longitude: check.geo.lon, address_source: check.geo.source, google_pin: check.geo.googlePin || null,

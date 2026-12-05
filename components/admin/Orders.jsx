@@ -14,12 +14,13 @@ export default function Orders() {
   useEffect(() => { const t = setTimeout(() => { setQ(text); setPage(0); }, 350); return () => clearTimeout(t); }, [text]);
   const [method, setMethod] = useState('');
   const [edited, setEdited] = useState(false);
+  const [repeat, setRepeat] = useState(false);
   const alerts = useData('/api/admin/notifications');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState('');
-  const filters = new URLSearchParams({ status, q, method, from, to, ...(edited ? { edited: '1' } : {}) }).toString();
+  const filters = new URLSearchParams({ status, q, method, from, to, ...(edited ? { edited: '1' } : {}), ...(repeat ? { repeat: '1' } : {}) }).toString();
   const { data, error, loading } = useData(`/api/admin/orders?${filters}&page=${page}`);
   const filter = (set) => (e) => { set(e.target.value); setPage(0); setNote(''); };
   const exportCsv = async (layout) => { setBusy(layout); setNote(''); setNote(await downloadFile(`/api/admin/orders/export?${filters}&layout=${layout}`)); setBusy(''); };
@@ -39,6 +40,7 @@ export default function Orders() {
         </div>
       )}
       <div className="a-filters a-dates">
+        <label><input type="checkbox" checked={repeat} onChange={(e) => { setRepeat(e.target.checked); setPage(0); }} /> Repeat orders only</label>
         <label><input type="checkbox" checked={edited} onChange={(e) => { setEdited(e.target.checked); setPage(0); }} /> Edited by customer only</label>
         <label>From<input type="date" value={from} max={to || undefined} onChange={filter(setFrom)} /></label>
         <label>To<input type="date" value={to} min={from || undefined} onChange={filter(setTo)} /></label>
@@ -54,7 +56,7 @@ export default function Orders() {
       {data && (
         <>
           <Table rows={data.rows} empty="No orders match." columns={[
-            { k: 'order_number', label: 'Order', render: (r) => <><Link href={'/admin/orders/' + r.id} prefetch={false}><b>{r.order_number}</b></Link>{r.flag && <span className="a-badge a-bad">stock short</span>}{r.addressFlag && <span className="a-badge a-bad">check address</span>}{r.edited && <span className="a-badge a-bad">edited by customer</span>}</> },
+            { k: 'order_number', label: 'Order', render: (r) => <><Link href={'/admin/orders/' + r.id} prefetch={false}><b>{r.order_number}</b></Link>{r.flag && <span className="a-badge a-bad">stock short</span>}{r.repeat && <span className="a-badge a-bad">repeat order #{r.customer_order_no}, call to check</span>}{r.addressFlag && <span className="a-badge a-bad">check address</span>}{r.edited && <span className="a-badge a-bad">edited by customer</span>}</> },
             { k: 'created_at', label: 'Placed', render: (r) => when(r.created_at) },
             { k: 'name', label: 'Customer', render: (r) => `${r.name}, ${r.city}` },
             { k: 'items', label: 'Pieces' },
