@@ -19,9 +19,10 @@ export const GET = route(async (req, { params }) => {
   const orders = [...found.values()].filter((o) => o.status !== 'pending_payment').sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((o) => ({
     id: o.id, order_number: o.order_number, created_at: o.created_at, total: o.total, status: o.status, payment_method: o.payment_method, payment: paymentState(o),
     city: o.city, pincode: o.pincode, repeat: Boolean(o.repeat_order), customer_order_no: o.customer_order_no || 1, addressFlag: o.address_check_result === 'flag',
-    latitude: o.latitude, longitude: o.longitude,
+    latitude: o.latitude, longitude: o.longitude, risk: o.risk_verdict || null,
   }));
   const addresses = [...new Map([...found.values()].filter((o) => o.address).map((o) => [`${o.address}|${o.pincode}`, { address: o.address, landmark: o.landmark, city: o.city, state: o.state, pincode: o.pincode }])).values()].slice(0, 5);
   const live = orders.filter((o) => !['cancelled', 'refunded'].includes(o.status));
-  return json({ customer, orders, addresses, stats: { orders: orders.length, cancelled: orders.length - live.length, spent: live.reduce((t, o) => t + Number(o.total || 0), 0), repeat: orders.filter((o) => o.repeat).length } });
+  const flag = customer.phone ? must(await db().from('risk_flags').select('flag').eq('phone', customer.phone).maybeSingle())?.flag || null : null;
+  return json({ riskFlag: flag, customer, orders, addresses, stats: { orders: orders.length, cancelled: orders.length - live.length, spent: live.reduce((t, o) => t + Number(o.total || 0), 0), repeat: orders.filter((o) => o.repeat).length } });
 });

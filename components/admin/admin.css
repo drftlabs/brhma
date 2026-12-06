@@ -147,3 +147,10 @@
 .a-watch small{display:block;color:var(--sub)}
 .a-watch a{font-weight:500}
 .a-count { display: inline-block; margin-left: 8px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #b3261e; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.a-alert-ok{border-color:var(--good,#1c7c3b);color:inherit}
+.a-alert ul{margin:6px 0 6px 18px}
+.a-report{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.a-report .a-card p{margin:2px 0}
+.a-reasons{margin:4px 0 0 16px;padding:0}
+.a-nw{white-space:nowrap}
+.a-alert + .a-alert{margin-top:10px}

@@ -13,9 +13,10 @@ export default function OrderDetail({ id }) {
   const [cancel, setCancel] = useState(null);
   const [remove, setRemove] = useState(null);
   const [notes, setNotes] = useState(null);
+  const [outcome, setOutcome] = useState(null);
   if (!data) return <Status loading={loading} error={error} />;
   const o = data.order;
-  const closed = ['cancelled', 'refunded'].includes(o.status);
+  const closed = ['cancelled', 'refunded', 'rto', 'refused'].includes(o.status);
   const pending = o.status === 'pending_payment';
 
   const act = async (body, confirmText) => {
@@ -24,7 +25,7 @@ export default function OrderDetail({ id }) {
     const r = await api('/api/admin/orders/' + id, body, 'PATCH');
     setBusy(false);
     if (!r.ok) { setMessage(r.data.error); return; }
-    setShip(null); setCancel(null); setNotes(null);
+    setShip(null); setCancel(null); setNotes(null); setOutcome(null);
     const wa = r.data.whatsapp === 'sent' ? ' WhatsApp message sent.' : r.data.whatsapp === 'failed' ? ' The WhatsApp message could not be sent: see WhatsApp messages below.' : '';
     setMessage(r.data.whatsappSent ? 'WhatsApp message sent to the customer.' : wa && r.data.emailed !== true ? 'Saved.' + wa : r.data.emailed === true && wa ? 'Saved. Email sent.' + wa : r.data.emailed === true ? 'Saved. Email sent to the customer.' : r.data.emailed === false && ['ship', 'deliver', 'cancel'].includes(body.action) && !pending ? 'Saved, but no email was sent. Check the Resend settings.' : 'Saved.');
     reload();
@@ -46,6 +47,22 @@ export default function OrderDetail({ id }) {
           {data.customerId && <> <Link href={'/admin/customers/' + data.customerId} prefetch={false}>See the customer profile and their other orders</Link></>}
         </div>
       )}
+      {o.risk_verdict && (
+        <div className={'a-alert' + (o.risk_verdict === 'risky' ? '' : ' a-alert-ok')} role="note" data-risk>
+          <b>Risk: {o.risk_verdict === 'risky' ? 'Risky' : 'Normal'}</b> (score {o.risk_score ?? 0}{o.risk_mode === 'shadow' ? ', Shadow mode: the customer was not asked for an advance' : ''}).
+          {(o.risk_reasons || []).length > 0 && <ul>{o.risk_reasons.map((r, i) => <li key={i}>{r.text} <small>({r.points} points)</small></li>)}</ul>}
+          {o.token_required
+            ? <p><b>{o.status !== 'pending_payment' && o.amount_paid >= o.token_amount ? `Token paid, order confirmed.` : 'Advance token required, not paid yet.'}</b> Advance {rupees(o.token_amount)}. Balance due on delivery: {rupees(o.due)}.{o.token_refund_due && <> <span className="a-badge a-bad">Token refund due</span> Cancelled before shipping: send the advance back (Razorpay dashboard), then use Mark refunded.</>}</p>
+            : <p>Advance token: not needed.</p>}
+        </div>
+      )}
+      {o.phone && (
+        <p className="s-sub">Phone mark: <b>{data.riskFlag === 'trusted' ? 'Trusted' : data.riskFlag === 'always_token' ? 'Always ask for the advance' : 'none'}</b>{' '}
+          {data.riskFlag !== 'trusted' && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: 'trusted' })}>Mark as Trusted</button>}{' '}
+          {data.riskFlag !== 'always_token' && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: 'always_token' })}>Mark Always-token</button>}{' '}
+          {data.riskFlag && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: null })}>Clear mark</button>}</p>
+      )}
+      {o.status === 'rto' || o.status === 'refused' ? <p className="a-alert" role="note"><b>{o.status === 'rto' ? 'Returned to us (RTO)' : 'Refused at delivery'}</b> {when(o.rto_at)}: {o.rto_reason}</p> : null}
       {!o.repeat_order && data.customerId && <p className="s-sub"><Link href={'/admin/customers/' + data.customerId} prefetch={false}>Customer profile</Link></p>}
       {o.notes && /SHORTFALL|limit/i.test(o.notes) && <p className="a-alert">{o.notes}</p>}
       {o.address_check_result === 'flag' && (
@@ -75,13 +92,13 @@ export default function OrderDetail({ id }) {
         <div className="a-actions">
           {o.status !== 'delivered' && o.status !== 'shipped' && <><B onClick={() => act({ action: 'stage', stage: 'confirmed' })}>Confirmed</B><B onClick={() => act({ action: 'stage', stage: 'packed' })}>Packed</B></>}
           {o.status !== 'delivered' && <B onClick={() => setShip({ courier: o.courier || '', trackingNumber: o.tracking_number || '', trackingUrl: o.tracking_url || '', resend: false })}>{o.status === 'shipped' ? 'Edit tracking' : 'Mark shipped'}</B>}
-          {o.status === 'shipped' && <><B onClick={() => act({ action: 'stage', stage: 'out_for_delivery' })}>Out for delivery</B><B onClick={() => act({ action: 'deliver' }, 'Mark as delivered? The customer gets an email.')}>Delivered</B></>}
+          {o.status === 'shipped' && <><B onClick={() => act({ action: 'stage', stage: 'out_for_delivery' })}>Out for delivery</B><B onClick={() => act({ action: 'deliver' }, 'Mark as delivered? The customer gets an email.')}>Delivered</B><B onClick={() => setOutcome({ action: 'rto', reason: '' })}>Mark RTO</B><B onClick={() => setOutcome({ action: 'refused', reason: '' })}>Refused at delivery</B></>}
           {o.payment_method === 'cod' && !o.cod_collected_at && ['shipped', 'delivered'].includes(o.status) && <B onClick={() => act({ action: 'collect_cod' }, `Confirm that ${rupees(o.due)} was collected?`)}>COD collected</B>}
         </div>
       )}
       <div className="a-actions">
-        {!['cancelled', 'refunded', 'delivered'].includes(o.status) && <B onClick={() => setCancel('')}>Cancel order</B>}
-        {['cancelled', 'delivered'].includes(o.status) && o.amount_paid > 0 && <B onClick={() => act({ action: 'refund' }, 'This only records the refund. Send the money first (Razorpay dashboard for online payments). Mark as refunded?')}>Mark refunded</B>}
+        {!['cancelled', 'refunded', 'delivered', 'rto', 'refused'].includes(o.status) && <B onClick={() => setCancel('')}>Cancel order</B>}
+        {['cancelled', 'delivered', 'rto', 'refused'].includes(o.status) && o.amount_paid > 0 && <B onClick={() => act({ action: 'refund' }, 'This only records the refund. Send the money first (Razorpay dashboard for online payments). Mark as refunded?')}>Mark refunded</B>}
         {data.canDelete && <B onClick={() => setRemove('')}>Delete permanently</B>}
       </div>
 
@@ -134,6 +151,15 @@ export default function OrderDetail({ id }) {
             <Input label="Reason (the customer will see this)" required value={cancel} onChange={(e) => setCancel(e.target.value)} />
             <p className="s-sub">Stock goes back once. Money is not returned automatically.</p>
             <button type="submit" className="s-btn s-full" disabled={busy}>Cancel this order</button>
+          </form>
+        </Dialog>
+      )}
+      {outcome && (
+        <Dialog title={outcome.action === 'rto' ? 'Mark as returned to us (RTO)' : 'Mark as refused at delivery'} onClose={() => setOutcome(null)}>
+          <form className="s-form" onSubmit={(e) => { e.preventDefault(); act({ action: outcome.action, reason: outcome.reason }); }}>
+            <Input label="Reason" required value={outcome.reason} onChange={(e) => setOutcome({ ...outcome, reason: e.target.value })} />
+            <p className="s-sub">This is kept on the order. It also marks this phone, email and address as an earlier failure for future orders. Stock is not put back automatically.</p>
+            <button type="submit" className="s-btn s-full" disabled={busy}>Save</button>
           </form>
         </Dialog>
       )}

@@ -10,11 +10,57 @@ function Form({ section, initial, children, title }) {
   const [message, setMessage] = useState('');
   useEffect(() => setV(initial), [initial]);
   const save = async (e) => { e.preventDefault(); setMessage('Saving…'); const { meta_pixel_id: _pixel, clarity_project_id: _cid, clarity_recordings_url: _curl, ...rest } = v; // the Pixel and Clarity have their own cards
-    const r = await api('/api/admin/settings', { key: section, value: section === 'store' ? rest : v }, 'PUT'); setMessage(r.ok ? 'Saved.' : r.data.error); if (r.ok) setV(r.data.value); };
+    const r = await api('/api/admin/settings', { key: section, value: section === 'store' ? rest : section === 'commerce' ? Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('risk_'))) : v }, 'PUT'); setMessage(r.ok ? 'Saved.' : r.data.error); if (r.ok) setV(r.data.value); };
   return (
     <form className="s-form a-card" onSubmit={save}>
       <h2>{title}</h2>
       {children(v, (k, x) => setV({ ...v, [k]: x }))}
+      <button type="submit" className="s-btn">Save</button> <span role="status">{message}</span>
+    </form>
+  );
+}
+
+
+const RISK_NUMBERS = [
+  ['risk_token_amount', 'Advance token (₹)', 'Paid online now by a Risky customer who chooses cash on delivery. It is taken off the total.'],
+  ['risk_threshold', 'Risky at this score', 'Total points at which an order is Risky. Rules a to e score 100 each, so they make an order Risky on their own.'],
+  ['risk_repeat_days', 'Repeat order window (days)', 'Rules a and j look back this many days.'],
+  ['risk_far_km', 'Far address (km)', 'Rule d: pinned location this far or more from the PIN code.'],
+  ['risk_fast_seconds', 'Fast fill (seconds)', 'Rule e: checkout opened to order placed in less time than this.'],
+  ['risk_night_start', 'Late night from (hour, India time)', 'Rule f. 0 = midnight.'], ['risk_night_end', 'Late night until (hour, not included)', '5 = up to 04:59.'],
+  ['risk_ip_orders', 'Orders from one network', 'Rule i: this many orders (the new one counts) ...'], ['risk_ip_hours', '... within (hours)', ''],
+  ['risk_pts_repeat', 'Points: a. repeat order', ''], ['risk_pts_failure', 'Points: b. earlier RTO or refusal', ''], ['risk_pts_landmark', 'Points: c. weak landmark', ''],
+  ['risk_pts_far', 'Points: d. far address', ''], ['risk_pts_fast', 'Points: e. fast fill', ''], ['risk_pts_night', 'Points: f. late night', ''],
+  ['risk_pts_sizes', 'Points: g. several sizes of one item', ''], ['risk_pts_junk', 'Points: h. junk name or email', ''], ['risk_pts_ip', 'Points: i. many orders, one network', ''],
+  ['risk_pts_sameaddr', 'Points: j. same address, other phone', ''], ['risk_pts_soft', 'Points: k. each address notice', ''],
+];
+/** Only the risk values are sent, so they cannot overwrite the other commerce settings. */
+function RiskCard({ initial }) {
+  const [v, setV] = useState(initial);
+  const [message, setMessage] = useState('');
+  useEffect(() => setV(initial), [initial]);
+  const save = async (e) => {
+    e.preventDefault(); setMessage('Saving…');
+    const body = Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith('risk_')));
+    const r = await api('/api/admin/settings', { key: 'commerce', value: body }, 'PUT');
+    setMessage(r.ok ? 'Saved.' : r.data.error);
+    if (r.ok) setV(Object.fromEntries(Object.entries(r.data.value).filter(([k]) => k.startsWith('risk_'))));
+  };
+  const set = (k, x) => setV({ ...v, [k]: x });
+  return (
+    <form className="s-form a-card" onSubmit={save} data-risk-settings>
+      <h2>Order risk</h2>
+      <p className="s-sub">Each checkout is Normal or Risky. A Risky customer can pay online or choose cash on delivery with a small advance. Customers never see the word risky, the score or the reasons.</p>
+      <label className="s-field a-field"><span>Mode</span>
+        <select value={v.risk_mode} onChange={(e) => set('risk_mode', e.target.value)}>
+          <option value="on">On: ask Risky customers for the advance</option>
+          <option value="shadow">Shadow: score and record only, nothing changes for customers</option>
+          <option value="off">Off: no checks</option>
+        </select></label>
+      <Check label="Trusted customers skip risk rules (a, c to k) after a delivered order and no RTO or refusal" checked={v.risk_trust_skip} onChange={(x) => set('risk_trust_skip', x)} />
+      {RISK_NUMBERS.map(([k, label, help]) => <Input key={k} label={label} help={help} type="number" min="0" inputMode="numeric" value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />)}
+      <Input label="Generic landmark words" as="textarea" rows={2} help="Rule c: a landmark made only of these words is weak. Separate with commas." value={v.risk_generic_words ?? ''} onChange={(e) => set('risk_generic_words', e.target.value)} />
+      <Input label="Throwaway email domains" as="textarea" rows={3} help="Rule h. Separate with commas." value={v.risk_disposable_domains ?? ''} onChange={(e) => set('risk_disposable_domains', e.target.value)} />
       <button type="submit" className="s-btn">Save</button> <span role="status">{message}</span>
     </form>
   );
@@ -118,6 +164,7 @@ export default function Settings() {
               </>
             )}
           </Form>
+          <RiskCard initial={Object.fromEntries(Object.entries(data.commerce).filter(([k]) => k.startsWith('risk_')))} />
           <PixelCard initial={data.store.meta_pixel_id} />
           <ClarityCard initial={data.store} />
           <Form section="store" title="Business details" initial={data.store}>

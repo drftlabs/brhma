@@ -20,7 +20,7 @@ export function useData(url) {
 
 export const Status = ({ loading, error }) => (error ? <p className="s-error" role="alert">{error}</p> : loading ? <p className="s-sub">Loading…</p> : null);
 export const Title = ({ children, actions }) => <div className="a-title"><h1>{children}</h1><div>{actions}</div></div>;
-const TONE = { paid: 'good', delivered: 'good', resolved: 'good', processing: 'warn', shipped: 'warn', new: 'warn', in_progress: 'warn', cancelled: 'bad', refunded: 'bad', pending_payment: 'mute' };
+const TONE = { paid: 'good', delivered: 'good', resolved: 'good', processing: 'warn', shipped: 'warn', new: 'warn', in_progress: 'warn', cancelled: 'bad', refunded: 'bad', rto: 'bad', refused: 'bad', risky: 'bad', normal: 'good', pending_payment: 'mute' };
 export const Badge = ({ value }) => <span className={'a-badge a-' + (TONE[value] || 'mute')}>{String(value || '').replace(/_/g, ' ')}</span>;
 
 /** A table on wide screens, stacked cards on phones. columns: [{k, label, render}] */

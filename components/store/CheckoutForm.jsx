@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from './StoreProvider';
 import OtpModal from './OtpModal';
 import AddressFields from './AddressFields';
-import { api, load, navigate, save, sessionId, toCartPayload, track } from './client';
+import { api, load, navigate, save, sessionId, visitorId, toCartPayload, track } from './client';
 import { pixel } from './pixel';
 import { lineData } from '@/lib/meta-pixel';
 import { rupees } from '@/lib/format';
@@ -38,7 +38,6 @@ export default function CheckoutForm() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [method, setMethod] = useState('online');
-  const pick = useRef(null); // the pay button the customer pressed
   const [codeInput, setCodeInput] = useState('');
   const [code, setCode] = useState('');
   const [codeMessage, setCodeMessage] = useState('');
@@ -54,6 +53,11 @@ export default function CheckoutForm() {
   const [geo, setGeo] = useState(NO_GEO);
   const [pinInfo, setPinInfo] = useState(null);
   const [reload, setReload] = useState(0);
+  // The advance for cash on delivery. The server decides it; this only shows it. Never any words about why.
+  const [advance, setAdvance] = useState(0);
+  const [riskCod, setRiskCod] = useState(null);
+  const [riskTick, setRiskTick] = useState(0);
+  const openedSent = useRef(false);
   const formRef = useRef(null);
 
   useEffect(() => { const saved = load('brhma_customer', null); if (saved) { const { address: _old, lat: _a, lon: _b, ...rest } = saved; setForm({ ...EMPTY, ...rest }); } track('checkout'); }, []);
@@ -71,7 +75,8 @@ export default function CheckoutForm() {
   useEffect(() => {
     if (!ready || !cart.length) return undefined;
     let live = true;
-    api('/api/checkout/quote', { cart: JSON.parse(bagKey), discountCode: code, method }).then((r) => {
+    const opened = !openedSent.current; openedSent.current = true;
+    api('/api/checkout/quote', { cart: JSON.parse(bagKey), discountCode: code, method, opened, sessionId: sessionId(), visitorId: visitorId() }).then((r) => {
       if (!live) return;
       if (!r.ok) { setQuote(null); setQuoteError(r.data.error); return; }
       setQuoteError(''); setQuote(r.data);
@@ -93,6 +98,21 @@ export default function CheckoutForm() {
   const clearError = useCallback((k) => setErrors((x) => (x[k] ? { ...x, [k]: undefined } : x)), []);
   const withGeo = (d) => ({ ...d, lat: geo.lat, lon: geo.lon, addressSource: geo.source, googlePin: geo.googlePin });
   const codBlocked = pinInfo?.codOk === false;
+  // Asks the server whether cash on delivery needs an advance, once phone, email and address are filled in, and again when they change.
+  const riskKey = JSON.stringify([form.name, form.email, form.phone, form.house, form.area, form.landmark, form.pincode, form.city, form.state, geo.lat, geo.lon, geo.source, geo.googlePin, bagKey, code, method, riskTick]);
+  useEffect(() => {
+    if (!ready || !cart.length) return undefined;
+    const v = validateCustomer(form);
+    if (!v.ok) { setAdvance(0); setRiskCod(null); return undefined; }
+    let live = true;
+    const t = setTimeout(() => {
+      api('/api/checkout/risk-quote', { cart: JSON.parse(bagKey), customer: withGeo(v.data), discountCode: code, method, sessionId: sessionId(), visitorId: visitorId() }).then((r) => {
+        if (!live || !r.ok) return;
+        setAdvance(r.data.advance || 0); setRiskCod(r.data.cod || null);
+      });
+    }, 500);
+    return () => { live = false; clearTimeout(t); };
+  }, [riskKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (codBlocked && method === 'cod') setMethod('online'); }, [codBlocked, method]);
 
   // Saved quietly so the shop can send one reminder if checkout is left unfinished.
@@ -102,7 +122,8 @@ export default function CheckoutForm() {
     return () => clearTimeout(t);
   }, [form.name, form.email, form.phone, bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const totals = quote ? (method === 'cod' && quote.cod ? quote.cod : quote.online) : null;
+  const codQuote = advance > 0 && riskCod ? riskCod : quote?.cod;
+  const totals = quote ? (method === 'cod' && codQuote ? codQuote : quote.online) : null;
 
   const applyCode = async () => {
     const wanted = codeInput.trim().toUpperCase();
@@ -117,14 +138,14 @@ export default function CheckoutForm() {
 
   const create = useCallback(async (data, otpToken) => {
     setBusy(true); setNotice('');
-    const m = pick.current || method; const tot = m === 'cod' && quote?.cod ? quote.cod : quote?.online;
-    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: withGeo(data), method: m, discountCode: code, otpToken, expectedTotal: tot?.total, sessionId: sessionId() });
+    const m = method; const tot = m === 'cod' && codQuote ? codQuote : quote?.online;
+    const r = await api('/api/checkout/create', { cart: toCartPayload(cart), customer: withGeo(data), method: m, discountCode: code, otpToken, expectedTotal: tot?.total, expectedDue: m === 'cod' ? tot?.due_now : undefined, sessionId: sessionId() });
     setOtp(false);
     if (!r.ok) {
       setBusy(false);
       if (r.data.needOtp) { setOtp(true); return; }
       if (r.data.fields) setErrors(r.data.fields);
-      if (r.status === 409) setReload((n) => n + 1);
+      if (r.status === 409) { setReload((n) => n + 1); setRiskTick((n) => n + 1); if (r.data.totals && r.data.advance > 0) { setAdvance(r.data.advance); setRiskCod(r.data.totals); } }
       setNotice(r.data.error);
       return;
     }
@@ -145,11 +166,11 @@ export default function CheckoutForm() {
     });
     pay.on('payment.failed', (e) => setNotice(e?.error?.description || 'The payment failed. Try again or choose another way to pay.'));
     pay.open();
-  }, [cart, method, code, quote, settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cart, method, code, quote, codQuote, settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (e) => {
     e.preventDefault();
-    const m = pick.current || method; const tot = m === 'cod' && quote?.cod ? quote.cod : quote?.online;
+    const m = method; const tot = m === 'cod' && codQuote ? codQuote : quote?.online;
     if (busy || !tot) return;
     const check = validateCustomer(form);
     if (!check.ok) {
@@ -172,11 +193,13 @@ export default function CheckoutForm() {
     </Field>
   );
   const cmt = settings.commerce || {};
-  const on = quote?.online; const cd = quote?.cod;
-  const offText = !on ? '' : on.prepaid_discount > 0 ? `${cmt.prepaid_discount_type === 'percent' ? Number(cmt.prepaid_discount_value) + '% off · ' : ''}${rupees(on.prepaid_discount)} off` : on.shipping === 0 ? 'Free shipping' : 'UPI, cards, net banking, wallets';
-  const codText = !cd ? '' : cd.cod_fee > 0 ? `${rupees(cd.cod_fee)} COD charge` : 'No COD charge';
-  const codAmount = !cd ? '' : cd.due_now > 0 ? `Pay ${rupees(cd.due_now)} now, ${rupees(cd.due_on_delivery)} on delivery` : `Pay cash on delivery ${rupees(cd.total)}`;
-  const press = (m) => () => { pick.current = m; setMethod(m); };
+  const on = quote?.online; const cd = codQuote;
+  const advanceOn = advance > 0 && cd?.token_required;
+  const payLabel = method === 'online'
+    ? { small: !on ? '' : on.prepaid_discount > 0 ? `You save ${rupees(on.prepaid_discount)}` : 'UPI, cards, net banking', big: on ? `Pay ${rupees(on.total)}` : 'Please wait…' }
+    : advanceOn ? { small: `Then ${rupees(cd.due_on_delivery)} on delivery`, big: `Pay ${rupees(cd.due_now)} now` }
+      : cd?.due_now > 0 ? { small: `${rupees(cd.due_on_delivery)} on delivery`, big: `Pay ${rupees(cd.due_now)} now` }
+        : { small: cd ? `Pay ${rupees(cd.total)} on delivery` : '', big: 'Place order' };
 
   return (
     <form ref={formRef} className="s-form" onSubmit={submit} noValidate>
@@ -227,17 +250,29 @@ export default function CheckoutForm() {
       <p className="s-sub">By ordering you accept our <a href="/policies/terms" target="_blank" rel="noopener">Terms</a> and <a href="/policies/privacy" target="_blank" rel="noopener">Privacy Policy</a>, including order messages by email, phone and WhatsApp.</p>
       <div className="s-sticky s-payrow">
         {notice && <p className="s-error" role="alert">{notice}</p>}
-        <h2 className="s-paytitle">Choose how to pay</h2>
-        <button type="submit" className="s-paybtn s-paybtn-online" disabled={busy || !on} onClick={press('online')} data-pay="online">
-          <small>{busy && method === 'online' ? 'Please wait…' : 'Pay online · ' + offText}</small>
-          <strong>{on ? `Pay online ${rupees(on.total)}` : 'Please wait…'}</strong>
+        <fieldset className="s-paycards" aria-label="Choose how to pay">
+          <legend className="s-paytitle">Choose how to pay</legend>
+          <label className={'s-paycard' + (method === 'online' ? ' s-on' : '')} data-pay="online">
+            <input type="radio" name="pay" value="online" checked={method === 'online'} onChange={() => setMethod('online')} disabled={busy} />
+            <span className="s-paycard-main"><b>Pay online</b><small>UPI, card, netbanking</small>
+              {on?.prepaid_discount > 0 && <em className="s-save">You save {rupees(on.prepaid_discount)}</em>}</span>
+            <span className="s-paycard-amt">{on ? rupees(on.total) : ''}<small>total to pay</small></span>
+          </label>
+          {quote?.cod && !codBlocked && (
+            <label className={'s-paycard' + (method === 'cod' ? ' s-on' : '') + (advance > 0 ? ' s-tall' : '')} data-pay="cod">
+              <input type="radio" name="pay" value="cod" checked={method === 'cod'} onChange={() => setMethod('cod')} disabled={busy} />
+              <span className="s-paycard-main"><b>Cash on delivery</b>
+                <small>{quote.cod.cod_fee > 0 ? `${rupees(quote.cod.cod_fee)} COD charge` : 'No COD charge'}</small></span>
+              <span className="s-paycard-amt">{rupees((advance > 0 && riskCod ? riskCod : quote.cod).total)}<small>{advance > 0 ? 'total, advance included' : 'payable on delivery'}</small></span>
+              {advance > 0 && <em className="s-advance" style={{ visibility: method === 'cod' ? 'visible' : 'hidden' }} data-advance>
+                An advance of {rupees(advance)} is needed for cash on delivery on this order. It is adjusted in your total. Pay {rupees(advance)} now{cd ? ` and ${rupees(cd.due_on_delivery)} on delivery` : ''}.</em>}
+            </label>
+          )}
+        </fieldset>
+        <button type="submit" className={'s-paybtn ' + (method === 'online' ? 's-paybtn-online' : 's-paybtn-cod')} disabled={busy || !totals} data-pay-submit={method}>
+          <small>{busy ? 'Please wait…' : payLabel.small}</small>
+          <strong>{busy ? 'Please wait…' : payLabel.big}</strong>
         </button>
-        {cd && !codBlocked && (
-          <button type="submit" className="s-paybtn s-paybtn-cod" disabled={busy || !cd} onClick={press('cod')} data-pay="cod">
-            <small>{busy && method === 'cod' ? 'Please wait…' : 'Cash on delivery · ' + codText}</small>
-            <strong>{codAmount}</strong>
-          </button>
-        )}
       </div>
       {otp && <OtpModal phone={normalisePhone(form.phone)} amount={cd?.due_on_delivery ?? cd?.total} onEdit={() => { setOtp(false); setTimeout(() => formRef.current?.querySelector('#co-phone')?.focus(), 60); }} onVerified={(token) => create(validateCustomer(form).data, token)} />}
     </form>

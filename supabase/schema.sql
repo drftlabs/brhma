@@ -39,7 +39,7 @@ create table if not exists orders (
   shipping integer not null default 0, cod_fee integer not null default 0, total integer not null,
   amount_paid integer not null default 0, due_now integer not null default 0,
   payment_method text not null check (payment_method in ('online','cod')),
-  status text not null default 'pending_payment' check (status in ('pending_payment','paid','processing','shipped','delivered','cancelled','refunded')),
+  status text not null default 'pending_payment' check (status in ('pending_payment','paid','processing','shipped','delivered','cancelled','refunded','rto','refused')),
   stage text not null default 'placed' check (stage in ('placed','confirmed','packed','shipped','out_for_delivery','delivered')),
   stage_times jsonb not null default '{}'::jsonb,
   razorpay_order_id text unique, razorpay_payment_id text,
@@ -219,3 +219,22 @@ grant execute on function edit_order(uuid, jsonb, jsonb, jsonb, int) to service_
 grant select, insert, update, delete on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
 revoke all on wa_messages, wa_optouts, order_edits from anon, authenticated;
+
+-- Added by migrations 014 and 015 (a fresh install can run the migrations after this file; they are safe to repeat).
+alter table orders add column if not exists customer_order_no int not null default 1;
+alter table orders add column if not exists repeat_order boolean not null default false;
+alter table orders add column if not exists rto_reason text;
+alter table orders add column if not exists rto_at timestamptz;
+alter table orders add column if not exists risk_verdict text check (risk_verdict is null or risk_verdict in ('normal','risky'));
+alter table orders add column if not exists risk_score integer;
+alter table orders add column if not exists risk_reasons jsonb not null default '[]'::jsonb;
+alter table orders add column if not exists risk_mode text;
+alter table orders add column if not exists token_required boolean not null default false;
+alter table orders add column if not exists token_amount integer not null default 0;
+alter table orders add column if not exists token_refund_due boolean not null default false;
+alter table orders add column if not exists ip_hash text;
+alter table orders add column if not exists address_key text;
+create table if not exists checkout_risk (session_id text primary key, visitor_id text, opened_at timestamptz, name text, phone text, email text, verdict text check (verdict is null or verdict in ('normal','risky')), score integer, reasons jsonb not null default '[]'::jsonb, signals jsonb not null default '{}'::jsonb, mode text, address_known boolean not null default false, token_shown boolean not null default false, token_amount integer not null default 0, order_id uuid, order_number text, total integer, ip_hash text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+alter table checkout_risk enable row level security;
+create table if not exists risk_flags (phone text primary key, flag text not null check (flag in ('trusted','always_token')), set_by text, created_at timestamptz not null default now());
+alter table risk_flags enable row level security;

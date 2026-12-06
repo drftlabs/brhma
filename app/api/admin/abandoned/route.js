@@ -13,7 +13,9 @@ export const GET = route(async (req) => {
   const cutoff = new Date(Date.now() - 30 * 60e3).toISOString();
   const rows = must(await db().from('checkouts').select('*').is('recovered_order_id', null).lt('updated_at', cutoff).order('updated_at', { ascending: false }).limit(300));
   const visitors = await visitorsForSessions(rows.map((r) => r.session_id)).catch(() => new Map());
-  return json({ rows: rows.map((r) => ({ ...r, visitor: visitors.get(r.session_id) || null })) });
+  const risk = new Map();
+  try { for (const x of must(await db().from('checkout_risk').select('session_id,verdict,score,reasons,token_shown,mode,address_known').in('session_id', rows.map((r) => r.session_id)))) risk.set(x.session_id, x); } catch { /* before migration 015 */ }
+  return json({ rows: rows.map((r) => ({ ...r, visitor: visitors.get(r.session_id) || null, risk: risk.get(r.session_id) || null })) });
 });
 export const POST = route(async (req) => {
   await requireAdmin(req, 'abandoned');

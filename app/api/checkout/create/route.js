@@ -11,6 +11,8 @@ import { successUrl } from '@/lib/email';
 import { currentUser } from '@/lib/supabase-server';
 import { checkAddress } from '@/lib/address-check';
 import { countPriorOrders, repeatInfo } from '@/lib/repeat-orders';
+import { evaluateRisk, saveCheckoutRisk } from '@/lib/risk-load';
+import { addressKey, advanceMismatch } from '@/lib/order-risk';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,20 +27,28 @@ export const POST = route(async (req) => {
   const { commerce } = await getSettings();
   const lines = await loadLines(body.cart);
   const discount = await findDiscount(body.discountCode);
-  const t = computeTotals({ lines, discount, method, settings: commerce });
+  const t0 = computeTotals({ lines, discount, method, settings: commerce });
+  let t = t0;
   // The total the customer saw must match what the server charges.
-  if (Number.isFinite(body.expectedTotal) && body.expectedTotal !== t.total) throw new CheckoutError('Prices or charges changed. Please check the new total.', 409, { totals: t });
+  if (Number.isFinite(body.expectedTotal) && body.expectedTotal !== t0.total) throw new CheckoutError('Prices or charges changed. Please check the new total.', 409, { totals: t0 });
 
-  const pureCod = method === 'cod' && t.due_now === 0;
+  const pureCod0 = method === 'cod' && t0.due_now === 0;
 
   // Address check before anything is claimed. The WhatsApp code below is what verifies the phone for cash on delivery.
   const geo = body.customer || {};
   const check = checkAddress(
-    { ...c, method, phoneVerified: pureCod ? Boolean(commerce.cod_otp_required) : true, geo: { lat: geo.lat, lon: geo.lon, source: geo.addressSource, googlePin: geo.googlePin } },
+    { ...c, method, phoneVerified: pureCod0 ? Boolean(commerce.cod_otp_required) : true, geo: { lat: geo.lat, lon: geo.lon, source: geo.addressSource, googlePin: geo.googlePin } },
     { blockedPins: commerce.blocked_pins, codOffPins: commerce.cod_off_pins, codOnPins: commerce.cod_on_pins },
   );
   if (check.result === 'block') throw new CheckoutError('Please check the highlighted fields.', 422, { fields: check.blocks });
   if (check.result === 'flag' && method === 'cod' && commerce.prepaid_if_flagged) throw new CheckoutError('We could not fully check this address for cash on delivery. Please pay online, or check your address.', 422, { prepaidOnly: true });
+  // Order risk, worked out again here: this answer decides, whatever the browser showed.
+  const risk = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, softFlags: check.reasons.filter((x) => x.soft).length, ip: clientIp(req), sessionId: String(body.sessionId || ''), final: true });
+  if (method === 'cod' && risk.token > 0) t = computeTotals({ lines, discount, method, settings: commerce, tokenAmount: risk.token });
+  // The browser says how much it expects to pay now. If that differs (for example it never showed the advance), the order is refused and the screen is refreshed.
+  const mismatch = advanceMismatch(t, body.expectedDue, method);
+  if (mismatch) throw new CheckoutError(mismatch, 409, { totals: t, advance: t.token_required ? t.due_now : 0 });
+  const pureCod = method === 'cod' && t.due_now === 0;
   let otp = null;
   if (pureCod && commerce.cod_otp_required) {
     otp = readOtpToken(body.otpToken, c.phone);
@@ -56,6 +66,8 @@ export const POST = route(async (req) => {
     const repeat = repeatInfo(await countPriorOrders(db(), c.email, c.phone).catch(() => 0));
     order = must(await db().from('orders').insert({
       ...repeat,
+      risk_verdict: risk.result?.verdict || null, risk_score: risk.result?.score ?? null, risk_reasons: risk.result?.reasons || [], risk_mode: risk.mode,
+      token_required: Boolean(t.token_required), token_amount: t.token_required ? t.due_now : 0, ip_hash: risk.ipHash, address_key: addressKey(c.address, c.pincode),
       order_number: number, user_id: user?.id || null,
       name: c.name, email: c.email, phone: c.phone, address: c.address, landmark: c.landmark, pincode: c.pincode, city: check.city, state: check.state,
       latitude: check.geo.lat, longitude: check.geo.lon, address_source: check.geo.source, google_pin: check.geo.googlePin || null,
@@ -66,6 +78,8 @@ export const POST = route(async (req) => {
       session_id: String(body.sessionId || '').slice(0, 64) || null,
     }).select('*').single());
 
+    const sid = String(body.sessionId || '');
+    await saveCheckoutRisk(sid, { order_id: order.id, order_number: number, total: t.total, name: c.name, phone: c.phone, email: c.email, address_known: true, ...(risk.result ? { verdict: risk.result.verdict, score: risk.result.score, reasons: risk.result.reasons, mode: risk.mode, ip_hash: risk.ipHash } : {}), ...(t.token_required ? { token_shown: true, token_amount: t.due_now } : {}) }).catch(() => {});
     if (pureCod) {
       await confirmOrder({ id: order.id, status: 'processing', amountPaid: 0, phoneVerified: Boolean(otp) });
       return json({ done: true, redirect: successUrl(number) });

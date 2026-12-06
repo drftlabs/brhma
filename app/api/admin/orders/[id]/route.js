@@ -28,23 +28,36 @@ export const GET = route(async (req, { params }) => {
   const sent = must(await db().from('wa_messages').select('kind,created_at,error_code,message_id').like('ref', o.id + '%').order('created_at', { ascending: false }).limit(10));
   const email = String(o.email || '').trim().toLowerCase();
   const customer = email ? must(await db().from('customers').select('id').eq('email', email).maybeSingle()) : null;
-  return json({ customerId: customer?.id || null, order: view(o), whatsapp, edits, sent, visitor, canDelete: admin.perms.includes('orders_delete') });
+  const flag = must(await db().from('risk_flags').select('flag').eq('phone', o.phone).maybeSingle())?.flag || null;
+  return json({ riskFlag: flag, customerId: customer?.id || null, order: view(o), whatsapp, edits, sent, visitor, canDelete: admin.perms.includes('orders_delete') });
 });
 
 export const PATCH = route(async (req, { params }) => {
-  await requireAdmin(req, 'orders');
+  const admin = await requireAdmin(req, 'orders');
   const o = await load((await params).id);
   const body = await readJson(req, 8000);
+  if (body.action === 'risk_flag') {
+    const flag = ['trusted', 'always_token'].includes(body.flag) ? body.flag : null;
+    if (flag) must(await db().from('risk_flags').upsert({ phone: o.phone, flag, set_by: String(admin.name || admin.user_id || 'staff') }, { onConflict: 'phone' }).select('phone'));
+    else must(await db().from('risk_flags').delete().eq('phone', o.phone).select('phone'));
+    return json({ ok: true, riskFlag: flag });
+  }
   if (body.action === 'cancel') {
+    if (['rto', 'refused'].includes(o.status)) throw new CheckoutError('This order is closed.', 409);
     const reason = String(body.reason || '').trim().slice(0, 300);
     const done = must(await db().rpc('cancel_order', { p_id: o.id, p_reason: reason }));
     if (!done) throw new CheckoutError('This order can no longer be cancelled.', 409);
-    const fresh = await load(o.id);
+    let fresh = await load(o.id);
+    // An advance already paid is refunded by hand (no automatic refund). Flag it so it is not forgotten.
+    if (fresh.token_required && Number(fresh.amount_paid) > 0 && !fresh.shipped_at) {
+      must(await db().from('orders').update({ token_refund_due: true }).eq('id', fresh.id).select('id'));
+      fresh = await load(o.id);
+    }
     const sent = o.status === 'pending_payment' ? false : await emailCancelled(fresh);
     return json({ order: view(fresh), emailed: sent });
   }
   if (body.action === 'confirm_address') {
-    if (['cancelled', 'refunded', 'delivered'].includes(o.status)) throw new CheckoutError('This order is closed.', 409);
+    if (['cancelled', 'refunded', 'delivered', 'rto', 'refused'].includes(o.status)) throw new CheckoutError('This order is closed.', 409);
     await sendAddressConfirm(o.phone, { name: o.name, orderNumber: o.order_number, address: `${o.address}, near ${o.landmark}, ${o.city}, ${o.state} ${o.pincode}` });
     const rows = must(await db().from('orders').update({ address_confirm_sent_at: new Date().toISOString() }).eq('id', o.id).select('*'));
     return json({ order: view(rows[0]), emailed: null, whatsappSent: true });

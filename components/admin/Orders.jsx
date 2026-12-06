@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useData, Status, Title, Table, Badge, downloadFile } from './ui';
 import { rupees, when } from '@/lib/format';
 
-const FILTERS = ['', 'paid', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded', 'pending_payment', 'all'];
+const FILTERS = ['', 'paid', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded', 'rto', 'refused', 'pending_payment', 'all'];
 
 export default function Orders() {
   const [status, setStatus] = useState('');
@@ -15,12 +15,13 @@ export default function Orders() {
   const [method, setMethod] = useState('');
   const [edited, setEdited] = useState(false);
   const [repeat, setRepeat] = useState(false);
+  const [risky, setRisky] = useState(false);
   const alerts = useData('/api/admin/notifications');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState('');
-  const filters = new URLSearchParams({ status, q, method, from, to, ...(edited ? { edited: '1' } : {}), ...(repeat ? { repeat: '1' } : {}) }).toString();
+  const filters = new URLSearchParams({ status, q, method, from, to, ...(edited ? { edited: '1' } : {}), ...(repeat ? { repeat: '1' } : {}), ...(risky ? { risky: '1' } : {}) }).toString();
   const { data, error, loading } = useData(`/api/admin/orders?${filters}&page=${page}`);
   const filter = (set) => (e) => { set(e.target.value); setPage(0); setNote(''); };
   const exportCsv = async (layout) => { setBusy(layout); setNote(''); setNote(await downloadFile(`/api/admin/orders/export?${filters}&layout=${layout}`)); setBusy(''); };
@@ -40,6 +41,7 @@ export default function Orders() {
         </div>
       )}
       <div className="a-filters a-dates">
+        <label><input type="checkbox" checked={risky} onChange={(e) => { setRisky(e.target.checked); setPage(0); }} /> Risky orders only</label>
         <label><input type="checkbox" checked={repeat} onChange={(e) => { setRepeat(e.target.checked); setPage(0); }} /> Repeat orders only</label>
         <label><input type="checkbox" checked={edited} onChange={(e) => { setEdited(e.target.checked); setPage(0); }} /> Edited by customer only</label>
         <label>From<input type="date" value={from} max={to || undefined} onChange={filter(setFrom)} /></label>
@@ -62,6 +64,7 @@ export default function Orders() {
             { k: 'items', label: 'Pieces' },
             { k: 'total', label: 'Total', render: (r) => rupees(r.total) },
             { k: 'payment', label: 'Payment', render: (r) => r.payment },
+            { k: 'risk', label: 'Risk', render: (r) => (r.risk ? <><Badge value={r.risk} /> <small>{r.riskScore}</small>{r.token === 'paid' && <div><small>Token paid</small></div>}{r.token === 'unpaid' && <div><small>Token not paid</small></div>}{r.refundDue && <div><span className="a-badge a-bad">token refund due</span></div>}</> : <small>Not checked</small>) },
             { k: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
           ]} />
           <div className="a-pager">
