@@ -172,3 +172,14 @@ Recordings expire after about 30 days. Give staff the "Visitors" permission in T
 
 ## Prepaid discount and free COD shipping
 Admin > Settings > Pricing: set a prepaid discount (rupees or percent) with a minimum order value, and turn on free shipping for COD so checkout shows no surprise shipping.
+
+## Order risk and cash on delivery by PIN (Admin > Settings > Order risk)
+Start in **Shadow** mode for a week: every checkout is judged and recorded (Admin > Risky checkouts), customers see nothing. Then switch to **On**.
+Cash on delivery by PIN uses, in this order: the lists "COD off PINs" and "COD allowed PINs" (Settings > Payments and delivery), then Shadowfax if you add these in Vercel > Settings > Environment Variables (then redeploy):
+- `SHADOWFAX_API_TOKEN` = your Shadowfax token (required to switch it on; never paste it into code or chat)
+- `SHADOWFAX_ENV` = `production` for real checkout (default is `staging`; staging and production tokens differ)
+- `SHADOWFAX_SERVICE` = default `customer_delivery`; confirm the right value with Shadowfax
+- `SHADOWFAX_TIER` = optional
+- `SHADOWFAX_ENFORCE` = `1` only if you also want to block every order to PINs it cannot serve
+- `RISK_IP_SALT` = any long random text, set once (keeps the IP hashes stable)
+Shadowfax's serviceability answer has no cash on delivery field: a PIN it does not list gets no COD, a listed PIN keeps COD. See RISK_UPDATE_NOTE.md.

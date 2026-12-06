@@ -4,6 +4,7 @@ import { getSettings } from '@/lib/settings';
 import { computeTotals } from '@/lib/pricing';
 import { loadLines, findDiscount } from '@/lib/checkout';
 import { saveCheckoutRisk } from '@/lib/risk-load';
+import { db } from '@/lib/supabase-admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +12,13 @@ export const POST = route(async (req) => {
   await limit('quote:' + clientIp(req), 90, 600);
   const b = await readJson(req);
   const { commerce } = await getSettings();
-  // The first quote after the checkout page opens is the time the checkout was opened (used by the fast-fill rule).
-  if (b.opened === true) await saveCheckoutRisk(String(b.sessionId || ''), { opened_at: new Date().toISOString(), visitor_id: String(b.visitorId || '').slice(0, 64) || undefined }).catch(() => {});
+  // The first quote after the checkout page opens is the time the checkout was opened (used by the "fast to checkout" rule).
+  // Only the first opening of a visit counts, so coming back later does not hide a fast first visit.
+  if (b.opened === true) {
+    const sid = String(b.sessionId || '');
+    const had = /^[\w-]{8,64}$/.test(sid) ? await db().from('checkout_risk').select('opened_at').eq('session_id', sid).maybeSingle().then((r) => r.data?.opened_at || null, () => null) : null;
+    if (!had) await saveCheckoutRisk(sid, { opened_at: new Date().toISOString(), visitor_id: String(b.visitorId || '').slice(0, 64) || undefined }).catch(() => {});
+  }
   const lines = await loadLines(b.cart);
   let discount = null; let discountError = '';
   try {

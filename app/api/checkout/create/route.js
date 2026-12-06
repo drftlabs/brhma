@@ -13,7 +13,8 @@ import { checkAddress } from '@/lib/address-check';
 import { countPriorOrders, repeatInfo } from '@/lib/repeat-orders';
 import { checkServiceability, sfxConfig } from '@/lib/shadowfax';
 import { evaluateRisk, saveCheckoutRisk } from '@/lib/risk-load';
-import { addressKey, advanceMismatch } from '@/lib/order-risk';
+import { paymentBlock } from '@/lib/order-risk';
+import { codFor } from '@/lib/cod-load';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,12 +48,14 @@ export const POST = route(async (req) => {
   }
   if (check.result === 'block') throw new CheckoutError('Please check the highlighted fields.', 422, { fields: check.blocks });
   if (check.result === 'flag' && method === 'cod' && commerce.prepaid_if_flagged) throw new CheckoutError('We could not fully check this address for cash on delivery. Please pay online, or check your address.', 422, { prepaidOnly: true });
-  // Order risk, worked out again here: this answer decides, whatever the browser showed.
-  const risk = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, softFlags: check.reasons.filter((x) => x.soft).length, ip: clientIp(req), sessionId: String(body.sessionId || ''), final: true });
+  // Cash on delivery by PIN, and order risk, worked out again here: this answer decides, whatever the browser showed.
+  const cod = await codFor(c.pincode, commerce);
+  const risk = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, ip: clientIp(req), sessionId: String(body.sessionId || ''), cod, safeCode: Boolean(discount?.safe_bundle) });
   if (method === 'cod' && risk.token > 0) t = computeTotals({ lines, discount, method, settings: commerce, tokenAmount: risk.token });
-  // The browser says how much it expects to pay now. If that differs (for example it never showed the advance), the order is refused and the screen is refreshed.
-  const mismatch = advanceMismatch(t, body.expectedDue, method);
-  if (mismatch) throw new CheckoutError(mismatch, 409, { totals: t, advance: t.token_required ? t.due_now : 0 });
+  // COD for a PIN where it is not available is refused. So is COD for a Risky checkout unless the advance is part of the order,
+  // and a browser that expected a different amount to pay now (for example one that never showed the advance) gets the right figures back.
+  const blocked = paymentBlock({ method, cod, totals: t, expectedDue: body.expectedDue, onlineSaving: computeTotals({ lines, discount, method: 'online', settings: commerce }).prepaid_discount });
+  if (blocked) throw new CheckoutError(blocked.message, blocked.status, blocked.extra);
   const pureCod = method === 'cod' && t.due_now === 0;
   let otp = null;
   if (pureCod && commerce.cod_otp_required) {
@@ -71,8 +74,9 @@ export const POST = route(async (req) => {
     const repeat = repeatInfo(await countPriorOrders(db(), c.email, c.phone).catch(() => 0));
     order = must(await db().from('orders').insert({
       ...repeat,
-      risk_verdict: risk.result?.verdict || null, risk_score: risk.result?.score ?? null, risk_reasons: risk.result?.reasons || [], risk_mode: risk.mode,
-      token_required: Boolean(t.token_required), token_amount: t.token_required ? t.due_now : 0, ip_hash: risk.ipHash, address_key: addressKey(c.address, c.pincode),
+      risk_verdict: risk.result?.verdict || null, risk_score: null, risk_version: risk.result ? 2 : null, risk_reasons: risk.result?.reasons || [], risk_mode: risk.mode,
+      cod_pin_available: cod.available, cod_pin_source: cod.source,
+      token_required: Boolean(t.token_required), token_amount: t.token_required ? t.due_now : 0, ip_hash: risk.ipHash,
       order_number: number, user_id: user?.id || null,
       name: c.name, email: c.email, phone: c.phone, address: c.address, landmark: c.landmark, pincode: c.pincode, city: check.city, state: check.state,
       latitude: check.geo.lat, longitude: check.geo.lon, address_source: check.geo.source, google_pin: check.geo.googlePin || null,
@@ -84,7 +88,7 @@ export const POST = route(async (req) => {
     }).select('*').single());
 
     const sid = String(body.sessionId || '');
-    await saveCheckoutRisk(sid, { order_id: order.id, order_number: number, total: t.total, name: c.name, phone: c.phone, email: c.email, address_known: true, ...(risk.result ? { verdict: risk.result.verdict, score: risk.result.score, reasons: risk.result.reasons, mode: risk.mode, ip_hash: risk.ipHash } : {}), ...(t.token_required ? { token_shown: true, token_amount: t.due_now } : {}) }).catch(() => {});
+    await saveCheckoutRisk(sid, { order_id: order.id, order_number: number, total: t.total, name: c.name, phone: c.phone, email: c.email, address_known: true, ...(risk.result ? { verdict: risk.result.verdict, risk_version: 2, reasons: risk.result.reasons, mode: risk.mode, ip_hash: risk.ipHash, cod_available: cod.available, cod_source: cod.source } : {}), ...(t.token_required ? { token_shown: true, token_amount: t.due_now } : {}) }).catch(() => {});
     if (pureCod) {
       await confirmOrder({ id: order.id, status: 'processing', amountPaid: 0, phoneVerified: Boolean(otp) });
       return json({ done: true, redirect: successUrl(number) });

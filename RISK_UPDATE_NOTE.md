@@ -1,80 +1,91 @@
-# RISK_UPDATE_NOTE: order risk score and the advance for cash on delivery
+# RISK_UPDATE_NOTE: order risk, version 2 (five yes/no rules) and cash on delivery by PIN
 
-**Apply this on top of:** `brhma-update-repeat-orders-6dec.zip` (all earlier zips applied). Then run migration `015_order_risk.sql` and deploy.
-Prices, tax, Razorpay verification, the COD WhatsApp code, product pages and the Meta Pixel events are unchanged.
+**Apply this on top of:** `brhma-update-oversized-tees-7dec-v2.zip` (which sits on `brhma-update-shadowfax-serviceability.zip` and `brhma-update-risk-checkout-6dec.zip`, all earlier zips applied). Then run migration `017_order_risk_rules.sql` and deploy.
+This **replaces** the earlier points-based risk version (migration 015). Prices, tax, Razorpay verification, the COD WhatsApp message, product pages and the Meta Pixel events are unchanged. The address check (unknown PIN, missing or junk house/area/landmark, soft address flags for staff) is unchanged and is **not** a risk rule.
 
-## Step 0: what already existed (reused, not duplicated)
-- **Statuses:** pending_payment, paid, processing, shipped, delivered, cancelled, refunded. There was **no RTO or Refused**, so both were added (status values `rto` and `refused`, with a reason field and a time).
-- **Part-paid COD:** the setting "COD upfront %" already made a COD order pay a share online first (`due_now`, balance on delivery, Razorpay for the part). The advance reuses exactly this flow, with a fixed amount instead of a percentage. `computeTotals` has one new input (`tokenAmount`) that only the server fills in.
-- **Prepaid discount and COD charge:** existing settings (`prepaid_discount_*`, `cod_fee`). The "You save" line on the Pay online card is the server's real prepaid discount for that cart (minimum order respected). It is hidden when no discount applies.
-- **Address check:** `lib/address-check.js` already blocks a missing or junk landmark (kept as it was). The risk rules only add the generic-word and under-4-characters cases, and count its existing soft flags (rule k).
-- **Visitor tracking:** the `visitors` table holds a visitor id, session ids and the first time checkout was opened. It stores **no IP** and only the first checkout time ever, so it could not serve rules e and i. A small `checkout_risk` table was added (opened time per checkout, hashed IP on the order).
-- **Abandoned checkouts:** the `checkouts` table. The verdict is stored per checkout session and joined on the Abandoned page.
-- **Migration number:** the highest was 014 (repeat orders), so this is **015**. The earlier "repeat order" marker (2nd order from a customer, any time, call centre to check) is still there and separate from rule a (another order in the last 14 days).
+## STEP 0: what already existed (reused)
+- **Order statuses:** pending_payment, paid, processing, shipped, delivered, cancelled, refunded, **rto and refused** (added by migration 015, with a reason field). A separate `stage` value tracks Confirmed / Packed / Out for delivery while status is paid, processing or shipped.
+- **Part-paid COD:** the old "COD upfront %" setting already makes a COD order pay a share online first (`due_now`, balance on delivery, same Razorpay flow). The Rs 99 token reuses it unchanged.
+- **Prepaid discount, COD charge:** `prepaid_discount_*`, `cod_fee` settings. The "You save Rs X" line is the real server discount for the cart (hidden when none applies).
+- **Bundles and combo codes:** an element combo is a pair of bag lines with the same `bundle` id, kept by the server only when it is exactly one cargo jogger + its matching hoodie or tee, one of each. That marker is clear in the data. **Discount codes have no bundle marker**, so a new admin flag **"Counts as a safe bundle"** was added to each code (Admin > Discounts).
+- **Visitor tracking:** `site_events` stores every page beacon with the session id and time (the first row of a session is the landing time); `checkout_risk.opened_at` is the checkout-open time (first price quote of the visit). Visitor id and session id already ride on every request.
+- **IP:** read from `x-real-ip` / `x-forwarded-for` and stored only as a salted hash in `orders.ip_hash`.
+- **Abandoned checkouts:** the `checkouts` table; the verdict is kept in `checkout_risk` per session.
+- **COD PIN lists:** "COD off PINs" and "COD allowed PINs" in Settings (the allowed list, when filled, means COD only there).
+- **Earlier risk version:** it **was already built** (migration 015), so this update removes its rules and migrates its data.
+
+## The rules (module `lib/order-risk.js`, pure and tested)
+A checkout is **Risky if any one rule fires**. No points, no threshold.
+1. **Last order not delivered.** Same phone **or** same email, latest earlier order (ignoring orders cancelled or refunded before shipping, and payments never completed). Confirmed, Processing, Shipped, Out for delivery, RTO, Refused all fire. If the latest one is Delivered it does not fire.
+2. **IP reuse by a new identity.** An earlier order (not cancelled, within 14 days) from the same hashed IP with a different phone or a different email. Fires even if that earlier order was delivered. Setting: a delivered latest order of **this** customer clears rules 1 and 2 (default on).
+3. **Fast to checkout.** Checkout opened less than 45 seconds after the visit started (first beacon of the session).
+4. **GPS far from the PIN.** Only when "Use current location" was used: more than 20 km between the GPS point and the PIN now in the form. Optional setting adds the PIN's own spread (default off). A Google address suggestion or a typed address is not GPS.
+5. **Several units that are not a bundle.** Units outside an element combo, 2 or more. A bundle is not counted; a combo code flagged safe is not counted.
+Plus: staff **Trusted** phone = always Normal; **Always-token** phone = always Risky. And one non-rule reason: if a courier is set up but gave no answer for the PIN and nothing is remembered, COD stays available but the checkout is treated as Risky (setting).
+
+## COD availability by PIN
+`lib/cod-availability.js` (pure, tested) with a small provider interface and a database cache (`pin_cod_cache`, 24 hours, a setting).
+Order: admin "COD off" / "not on the allowed list" → no. Else Shadowfax if `SHADOWFAX_API_TOKEN` is set: fresh cache, else a live call; if the call fails, the last cached answer (even old), then the admin allowed list, then **no answer** (COD stays on, checkout is Risky). With no courier set up nothing changes. The checkout shows a disabled COD card ("Cash on delivery isn't available for this PIN. Pay online and save Rs X"), prepaid stays selected, and the order route refuses COD for that PIN (422).
+
+### Shadowfax: what the current documentation says (read 7 Dec 2026)
+- Endpoint: `GET /api/v1/clients/serviceability/?service=<type>&pincodes=<comma list>` with `Authorization: Token <token>`. Response: a list of `{ "code": <pincode>, "services": [<tiers>] }`.
+- **There is no cash on delivery field.** The page says no field indicates COD or prepaid. So Shadowfax is used only as "can the courier deliver to this PIN at all": a PIN that is not listed means **no COD** there; a listed PIN counts as COD allowed because nothing better is available. If you want COD limited more finely, use the admin lists.
+- Credentials (already in `SHADOWFAX_NOTE.md`, now also in `SETTINGS_GUIDE.md`): `SHADOWFAX_API_TOKEN` (required), `SHADOWFAX_ENV` (`staging` default or `production`), `SHADOWFAX_SERVICE`, `SHADOWFAX_TIER` (optional), `SHADOWFAX_ENFORCE=1` (optional, blocks **all** orders to PINs it cannot serve). Staging and production tokens differ: **use the production token and `SHADOWFAX_ENV=production` for real checkout**, because staging may list different PINs and would switch COD off in the wrong places.
+- How it was verified: the code was run against a local stand-in server that answers in the documented format (listed PIN, unlisted PIN, wrong token), end to end through the PIN route. No real Shadowfax call was made from here.
 
 ## SQL to run
-`supabase/migrations/015_order_risk.sql` in the Supabase SQL editor (safe to run twice). It adds the RTO and Refused statuses, the risk columns on orders, the `checkout_risk` and `risk_flags` tables and fills the address key of old orders. `supabase/schema.sql` is updated too. If the server later says "permission denied for table", run `005_grants.sql` again.
+`supabase/migrations/017_order_risk_rules.sql` in the Supabase SQL editor (safe to run twice). It adds `risk_version` (old results are marked 1 = earlier rules and stay readable), `cod_pin_available` and `cod_pin_source` on orders and checkouts, the `pin_cod_cache` table, `discounts.safe_bundle`, two indexes, and removes the old points settings from the saved settings (mode and token amount keep their values). Nothing is dropped. `supabase/schema.sql` is updated. If the server later says "permission denied for table", run `005_grants.sql` again.
 
-## What was built
-1. **`lib/order-risk.js`** (pure, tested): rules a to k, Trusted customers, manual marks, verdict, score and plain-word reasons.
-2. **Risk quote:** `POST /api/checkout/risk-quote` (never cached, 60 per 10 minutes per IP). Called once phone, email and address are valid, and again when they, the bag, the code or the payment choice change. It returns only `advance` and the COD totals. **No reasons, score or the word risky ever reach the browser.**
-3. **Authoritative check:** `POST /api/checkout/create` runs the same module again. COD totals always come from the server, so a Risky order can only be placed with the advance. If the browser expected a different amount (for example a tampered page that never showed the advance) the order is refused with 409 and "An advance of Rs 99 is needed for cash on delivery on this order. It is adjusted in your total." and the screen updates.
-4. **Checkout:** two radio-style cards. Pay online is pre-selected, with the real saving and total. Cash on delivery shows the COD charge and the total. If the server says an advance is needed and COD is selected, the card says: "An advance of Rs 99 is needed ... Pay Rs 99 now and Rs Z on delivery." The button becomes "Pay Rs 99 now". The order is a COD order only after the Rs 99 is paid and verified (existing Razorpay verify and webhook).
-5. **Admin:** Orders list (Risk column, "Risky orders only" filter, token paid/not paid, token refund due); order page (verdict, score, plain reasons, token state, balance due, "Token paid, order confirmed", Trusted and Always-token buttons, RTO and Refused actions with a reason); customer profile (same buttons); Abandoned (verdict, reasons, "Token asked, not paid"); new tab **Risky checkouts** (permission `risk`) with the table, filters, search, paging, CSV and the **Risk report** (Normal against Risky: share prepaid, token paid, delivered, RTO or refused).
-6. **Cancelling** a token-paid order before it ships marks **Token refund due** on the order and in the tab. No automatic refund. "Mark refunded" clears it.
-7. **Settings > Order risk:** every value below.
-
-## Settings and defaults (Admin > Settings > Order risk)
+## Settings (Admin > Settings > Order risk) and defaults
 | Setting | Default |
 |---|---|
-| Mode (Off / Shadow / On) | **On** |
+| Mode: Off / Shadow / On | **On** |
 | Advance token | Rs 99 |
-| Risky at score | 40 |
-| a. Repeat order (same phone or email, last N days) | 100 points, 14 days |
-| b. Earlier RTO or refusal (phone, email or address) | 100 |
-| c. Weak landmark (under 4 characters or only generic words) | 100; words: na, none, no, near, nearby, home, house, same, test |
-| d. Pin 200 km or more from the PIN code | 100, 200 km |
-| e. Checkout filled in under N seconds | 100, 20 s |
-| f. Late night, India time 00:00 to 04:59 | 25 |
-| g. Same item in two or more sizes | 30 |
-| h. Junk name or email, throwaway domains | 40 (domain list editable) |
-| i. N orders from one hashed IP in 24 h (the new order counts) | 40, 3 orders |
-| j. Same address, different phone, last 14 days | 40 |
-| k. Each address-check soft flag | 15 |
-| Trusted customers skip rules a, c to k | On |
+| Delivered earlier order clears rules 1 and 2 | On |
+| Rule 2 window | 14 days |
+| Rule 3 seconds | 45 |
+| Do not time a visit that began on the checkout page (reminder links) | On |
+| Rule 4 distance | 20 km; add the PIN's spread: off |
+| Rule 5 units | 2 |
+| Remember a PIN's COD answer | 24 hours |
+| No COD answer for a PIN: treat as Risky | On |
+Shadow mode records everything and changes nothing for customers. The numbers are all editable. Old saved values of the earlier version are ignored (the new settings use new names, so an old "200 km" can never leak into the 20 km rule).
 
-Shadow mode scores and records everything and changes nothing for customers. Off does no checks.
+## Rules removed
+Repeat-within-14-days, past RTO/refusal, generic landmark, 200 km distance, fast-fill under 20 seconds, late night, several sizes, junk name or email, many orders per IP, same address with another phone, address soft flags as risk, the points system and threshold, "trusted customers skip rules". Kept: the two staff buttons (Trusted, Always-token). Note: **an earlier RTO is now only caught when it is the customer's latest order** (rule 1). See decision 3.
 
-**Trusted:** the phone or email has a delivered order (marked in admin) and no RTO or refusal, or staff marked the phone Trusted. Rule b always still applies. **Always-token** (staff mark) makes every order from that phone Risky, even if otherwise trusted.
+## Admin
+Orders list and order page: Risk badge, plain reasons, token state (Not needed / Required, not paid / Paid with "Token paid, order confirmed" and the balance due), and if COD was off for the PIN, which source said so. Old orders show "earlier rules". Abandoned: verdict, reasons, "Token asked, not paid". **Risky checkouts** tab: reason filter now lists the five rules. Cancelling a token-paid order before shipping still shows "Token refund due".
 
-## Signals that can be unavailable (the rule is skipped, and the reasons list says so)
-- **e. Fast fill:** needs the time the checkout opened, recorded by the first price quote of each checkout page. Missing if that call never happened. Skipped, not guessed.
-- **i. IP:** the IP comes from the host headers (`x-real-ip` or `x-forwarded-for`). Locally, or if a host hides it, rule i is skipped. Only a salted hash is stored (`RISK_IP_SALT`, falling back to the server key; set a fixed `RISK_IP_SALT` in Vercel so hashes stay stable).
-- **d. Far address:** only when the customer used the location button or a Google suggestion. Typed addresses have no pin.
-- **Abandoned checkouts** are scored on contact details only (no address rules) until the person reaches the address step. Orders placed without a session id do not appear in the Risky checkouts tab (they still carry their verdict).
-- Orders from before this update have no IP hash, so they never count towards rule i.
+## Checkout
+Two radio cards, Pay online pre-selected with "You save Rs X" and the total; Cash on delivery with its charge and total. A Risky customer who taps COD sees only: "An advance of Rs 99 is needed ... Pay Rs 99 now and Rs Z on delivery." Measured in headless Chromium at 390 and 1280 px: switching cards moves nothing (online card top, card heights and page height identical before and after; the pay button now has the same height for both).
 
-## COD WhatsApp code: redundant when the token is paid?
-For a Risky order the code step is **already skipped**, because it is a part-paid COD order (the existing behaviour for COD upfront). The customer's online payment replaces it. It is **not** a replacement for confirming the phone number is theirs: Razorpay does not confirm the phone. Normal COD orders still get the code exactly as before. You can decide to ask for the code on token orders too.
+## Signals that can be unavailable (the rule is skipped, and the admin reasons list can show why)
+- **Rule 3** needs the first beacon of the visit. It is missing for staff browsers, bots, blocked trackers and when beacons are delayed; it is skipped and not guessed. Visits that began directly on the checkout page (reminder links) are skipped by default.
+- **Rule 2** needs the IP: skipped locally or if the host hides it. Orders from before the earlier version have no IP hash. Set a fixed `RISK_IP_SALT` in Vercel.
+- **Rule 4** needs GPS use and a position for the PIN.
+- **Abandoned checkouts** are checked without an address (rule 4 cannot apply).
 
-## Policy text
-- **Privacy line (added to the built-in policy):** "A scrambled (salted, hashed) form of your network address (IP address), your order details and your order history with us, used to check orders for fraud and repeat patterns. We do not store the raw IP address for this."
-- **Terms text for the token (added to the built-in Terms, COD section). NEEDS A LAWYER'S REVIEW:** "On some orders we ask for a small advance (shown at checkout, currently Rs 99) to offer cash on delivery. It is paid online, deducted from your total, and the balance is paid on delivery. If we cancel the order before dispatch, the advance is refunded. If the order is refused or not accepted at delivery after dispatch, the advance is kept to cover shipping and handling costs."
-- **If you edited these pages in Admin > Legal pages, the stored text was NOT overwritten.** Paste both lines above into the Privacy policy (data we collect) and the Terms (cash on delivery) yourself.
+## Terms and privacy text
+Both lines are already in the built-in policies from the earlier version. **If you edited these pages in Admin > Legal pages, your text was not overwritten; paste these in yourself:**
+- Privacy ("data we collect"): "A scrambled (salted, hashed) form of your network address (IP address), your order details and your order history with us, used to check orders for fraud and repeat patterns. We do not store the raw IP address for this."
+- Terms (cash on delivery) **NEEDS A LAWYER'S REVIEW**: "On some orders we ask for a small advance (shown at checkout, currently Rs 99) to offer cash on delivery. It is paid online, deducted from your total, and the balance is paid on delivery. If we cancel the order before dispatch, the advance is refunded. If the order is refused or not accepted at delivery after dispatch, the advance is kept to cover shipping and handling costs."
 
 ## Tests
-`npm test`: 128 passing (24 new): every rule alone and combined; Trusted and manual marks; rule b overriding trust; repeat at 13.9 and 14.1 days; fast fill at 19 and 21 seconds; 199 and 200 km; late night at 23:59, 00:00, 04:59 and 05:00 India time; several sizes; junk names and emails; IP hashing; the server refusing COD without the advance (including a tampered browser that sends nothing); Normal COD unchanged; prepaid unaffected; the saving equals the real discount; Shadow and Off change nothing; settings validation; RTO and Refused actions; the report. `next build` passes.
-Checked in headless Chromium at 390 and 1280 px with stand-in server answers for Normal and Risky: both cards, the advance text, the button, the amounts sent on order creation (expected due Rs 99), no risk words on the page. The admin screens (Risky checkouts, order page, Abandoned, Settings) were rendered at both sizes with sample data and show no errors.
+`npm test`: 136 passing. New and rewritten: each rule alone and combined; latest earlier order Delivered, Confirmed, Processing, Shipped, Out for delivery, RTO, Refused, Cancelled before and after shipping; same phone with a delivered order is Normal; same IP with a different phone is Risky even if delivered; 44 / 45 / 46 seconds; 19.9 / 20.1 km, no rule without GPS or with typed or Google addresses; two of the same product, two different products, a bundle alone, a bundle plus one single, a bundle plus two singles, a safe combo code; COD admin list, Shadowfax yes/no, cache for 24 hours and its setting, API failure falling back to the last cache, then the admin list, then "no answer"; the server refusing COD without the token for a Risky checkout and COD for a non-COD PIN with a tampered browser; Normal COD and prepaid unchanged; the saving equals the real discount; Shadow and Off change nothing; settings validation (old points settings dropped). `next build` passes.
 
 ## NOT tested
-- A real Razorpay payment of the Rs 99 token (and the webhook path for it).
-- Real orders against the live Supabase database, the migration on your database, and the history queries (repeat, past failure, IP, same address) against real data. They run only against a database; the logic around them is tested with sample inputs.
-- Real phones, Safari and other browsers. Real GPS locations.
-- The admin sign-in, the new `risk` permission for staff roles (owners get it automatically; give other staff the new "Risky checkouts" permission under Settings > Team), and the CSV download in a real browser.
-- The WhatsApp code and the other messages (untouched).
+- A real Razorpay payment of the Rs 99 token and its webhook.
+- Real Shadowfax calls (only a stand-in server in the documented format).
+- Real orders, the migration on your live database, and the history queries (last order, same IP, visit start time) against real data. They run only against a database; the rule logic around them is tested with sample inputs. The create and risk-quote routes could not be run end to end without a database.
+- Real phones, Safari, real GPS.
+- Admin sign-in and the CSV download in a browser (the Risky checkouts, order, abandoned and settings screens were rendered with sample data at 390 and 1280 px).
 
 ## Decisions for the owner
-1. **Token refund terms:** refund if we cancel before dispatch; keep it if delivery is refused after dispatch. Needs a lawyer. Also decide who does the refund by hand (nothing is automatic).
-2. **Point values and the threshold (40):** the defaults are a starting point. Run **Shadow** for a week first if you want to see the Risky checkouts tab and the Risk report before customers are asked.
-3. **Trusted customers skip rules:** on by default. Turn it off if you prefer every order to be checked.
-4. **Later:** hide cash on delivery completely for the worst orders (for example an earlier RTO plus a junk name), or ask for a larger advance as the score grows. Not done here, as you asked for nothing to be hidden or blocked in this version.
+1. **Token terms:** refunded if we cancel before dispatch, kept if delivery is refused after dispatch. Needs a lawyer. Decide who refunds by hand (nothing is automatic).
+2. **IP window:** 14 days, same for everyone. A shared office, hostel or mobile network IP will make different people Risky; lower the days or use Shadow first.
+3. **Add back a past-RTO rule?** Rule 1 only looks at the latest order, so a customer with an old RTO who later got one delivery order is Normal. Do you want a separate "any earlier RTO or refusal" rule?
+4. **Hide COD for the worst orders later?** For example Risky for several reasons at once. Not done.
+5. **Reminder-link visits:** I added a setting to skip the 45-second rule for visits that began on checkout (WhatsApp reminders), otherwise every recovered customer would be Risky. Keep it?
+6. **Combo codes:** a code flagged "safe bundle" makes the whole bag count as a bundle. Flag only real combo codes.
+7. **Shadowfax means "can deliver", not "COD"**: confirm with your account manager whether a COD-specific PIN list exists, and use the admin lists meanwhile.

@@ -49,11 +49,13 @@ export default function OrderDetail({ id }) {
       )}
       {o.risk_verdict && (
         <div className={'a-alert' + (o.risk_verdict === 'risky' ? '' : ' a-alert-ok')} role="note" data-risk>
-          <b>Risk: {o.risk_verdict === 'risky' ? 'Risky' : 'Normal'}</b> (score {o.risk_score ?? 0}{o.risk_mode === 'shadow' ? ', Shadow mode: the customer was not asked for an advance' : ''}).
-          {(o.risk_reasons || []).length > 0 && <ul>{o.risk_reasons.map((r, i) => <li key={i}>{r.text} <small>({r.points} points)</small></li>)}</ul>}
+          <b>Risk: {o.risk_verdict === 'risky' ? 'Risky' : 'Normal'}</b> {o.risk_version !== 2 ? <small> (worked out with the earlier points rules{o.risk_score != null ? `, score ${o.risk_score}` : ''})</small> : null}{o.risk_mode === 'shadow' ? <small> (Shadow mode: the customer was not asked for an advance)</small> : null}
+          {(o.risk_reasons || []).length > 0 && <ul>{o.risk_reasons.map((r, i) => <li key={i}>{r.text}{r.points ? <small> ({r.points} points, earlier rules)</small> : null}</li>)}</ul>}
           {o.token_required
             ? <p><b>{o.status !== 'pending_payment' && o.amount_paid >= o.token_amount ? `Token paid, order confirmed.` : 'Advance token required, not paid yet.'}</b> Advance {rupees(o.token_amount)}. Balance due on delivery: {rupees(o.due)}.{o.token_refund_due && <> <span className="a-badge a-bad">Token refund due</span> Cancelled before shipping: send the advance back (Razorpay dashboard), then use Mark refunded.</>}</p>
             : <p>Advance token: not needed.</p>}
+          {o.cod_pin_available === false && <p data-cod-off><b>Cash on delivery was not available for PIN {o.pincode}</b> ({o.cod_pin_source === 'admin_list' ? 'the admin PIN list' : o.cod_pin_source === 'none' ? 'no answer' : 'Shadowfax'} said so).</p>}
+          {o.cod_pin_available === true && o.cod_pin_source === 'none' && o.payment_method === 'cod' && <p><small>Cash on delivery for this PIN could not be checked (no answer), so the checkout was treated as Risky.</small></p>}
         </div>
       )}
       {o.phone && (

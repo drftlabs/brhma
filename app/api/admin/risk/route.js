@@ -43,7 +43,7 @@ export const GET = route(async (req) => {
     return {
       id: r.session_id, at: r.created_at, name: r.name || o?.name || names.get(r.session_id) || '', visitor: v ? { label: v.label, clarity: v.clarity } : null,
       phone: r.phone || '', email: r.email || '', order_id: o?.id || null, order_number: o?.order_number || r.order_number || '',
-      reasons: r.reasons || [], score: r.score ?? 0, state, stateText: TOKEN_STATES[state] || '', total: o?.total ?? r.total ?? null,
+      reasons: r.reasons || [], codOff: r.cod_available === false ? (r.cod_source || '') : '', state, stateText: TOKEN_STATES[state] || '', total: o?.total ?? r.total ?? null,
       outcome, outcomeText: OUTCOMES[outcome] || '', refundDue: Boolean(o?.token_refund_due), tokenAmount: r.token_amount || 0,
     };
   });
@@ -55,7 +55,7 @@ export const GET = route(async (req) => {
   if (term) list = list.filter((r) => `${r.name} ${r.phone} ${r.order_number} ${r.visitor?.label || ''}`.toLowerCase().includes(term));
 
   if (p.get('format') === 'csv') {
-    const csv = toCsv([['at', 'Time'], ['who', 'Customer'], ['phone', 'Phone'], ['order_number', 'Order'], ['why', 'Reasons'], ['score', 'Score'], ['stateText', 'Token'], ['total', 'Order total'], ['outcomeText', 'Outcome'], ['refund', 'Token refund due']],
+    const csv = toCsv([['at', 'Time'], ['who', 'Customer'], ['phone', 'Phone'], ['order_number', 'Order'], ['why', 'Reasons'], ['stateText', 'Token'], ['total', 'Order total'], ['outcomeText', 'Outcome'], ['refund', 'Token refund due']],
       list.map((r) => ({ ...r, at: new Date(r.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), who: r.name || r.visitor?.label || '', why: r.reasons.map((x) => x.text).join(' | '), refund: r.refundDue ? 'Yes' : '' })));
     return new NextResponse('﻿' + csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="risky-checkouts.csv"', 'Cache-Control': 'no-store' } });
   }

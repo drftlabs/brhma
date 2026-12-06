@@ -23,16 +23,11 @@ function Form({ section, initial, children, title }) {
 
 const RISK_NUMBERS = [
   ['risk_token_amount', 'Advance token (₹)', 'Paid online now by a Risky customer who chooses cash on delivery. It is taken off the total.'],
-  ['risk_threshold', 'Risky at this score', 'Total points at which an order is Risky. Rules a to e score 100 each, so they make an order Risky on their own.'],
-  ['risk_repeat_days', 'Repeat order window (days)', 'Rules a and j look back this many days.'],
-  ['risk_far_km', 'Far address (km)', 'Rule d: pinned location this far or more from the PIN code.'],
-  ['risk_fast_seconds', 'Fast fill (seconds)', 'Rule e: checkout opened to order placed in less time than this.'],
-  ['risk_night_start', 'Late night from (hour, India time)', 'Rule f. 0 = midnight.'], ['risk_night_end', 'Late night until (hour, not included)', '5 = up to 04:59.'],
-  ['risk_ip_orders', 'Orders from one network', 'Rule i: this many orders (the new one counts) ...'], ['risk_ip_hours', '... within (hours)', ''],
-  ['risk_pts_repeat', 'Points: a. repeat order', ''], ['risk_pts_failure', 'Points: b. earlier RTO or refusal', ''], ['risk_pts_landmark', 'Points: c. weak landmark', ''],
-  ['risk_pts_far', 'Points: d. far address', ''], ['risk_pts_fast', 'Points: e. fast fill', ''], ['risk_pts_night', 'Points: f. late night', ''],
-  ['risk_pts_sizes', 'Points: g. several sizes of one item', ''], ['risk_pts_junk', 'Points: h. junk name or email', ''], ['risk_pts_ip', 'Points: i. many orders, one network', ''],
-  ['risk_pts_sameaddr', 'Points: j. same address, other phone', ''], ['risk_pts_soft', 'Points: k. each address notice', ''],
+  ['risk_ip_days', 'Rule 2: IP reuse window (days)', 'An earlier order (not cancelled) from the same IP address, under a different phone or email, within this many days makes the checkout Risky.'],
+  ['risk_checkout_seconds', 'Rule 3: fast to checkout (seconds)', 'Risky if checkout opens less than this many seconds after the visit started.'],
+  ['risk_gps_km', 'Rule 4: GPS far from the PIN (km)', 'Risky if the customer used "Use current location" and that point is more than this far from the PIN now in the form.'],
+  ['risk_units', 'Rule 5: units that are not a bundle', 'Risky from this many units (2 = the same product twice, or two different products). Element combos and safe combo codes are not counted.'],
+  ['risk_cod_cache_hours', 'Remember a PIN\'s COD answer (hours)', 'The courier is asked once per PIN in this time. If it cannot be reached, the last answer is used.'],
 ];
 /** Only the risk values are sent, so they cannot overwrite the other commerce settings. */
 function RiskCard({ initial }) {
@@ -50,17 +45,19 @@ function RiskCard({ initial }) {
   return (
     <form className="s-form a-card" onSubmit={save} data-risk-settings>
       <h2>Order risk</h2>
-      <p className="s-sub">Each checkout is Normal or Risky. A Risky customer can pay online or choose cash on delivery with a small advance. Customers never see the word risky, the score or the reasons.</p>
+      <p className="s-sub">Each checkout is Normal or Risky. It is Risky if any one rule fires: (1) the customer's last order is not Delivered, (2) the same IP was used by a different phone or email, (3) checkout opened too soon after landing, (4) the GPS point is far from the PIN, (5) several units that are not a bundle. A Risky customer can pay online, or choose cash on delivery with a small advance. Customers never see the word risky or the reasons.</p>
       <label className="s-field a-field"><span>Mode</span>
         <select value={v.risk_mode} onChange={(e) => set('risk_mode', e.target.value)}>
           <option value="on">On: ask Risky customers for the advance</option>
-          <option value="shadow">Shadow: score and record only, nothing changes for customers</option>
+          <option value="shadow">Shadow: record only, nothing changes for customers</option>
           <option value="off">Off: no checks</option>
         </select></label>
-      <Check label="Trusted customers skip risk rules (a, c to k) after a delivered order and no RTO or refusal" checked={v.risk_trust_skip} onChange={(x) => set('risk_trust_skip', x)} />
+      <Check label="Rules 1 and 2: a delivered earlier order for the same phone or email clears them" checked={v.risk_clear_delivered} onChange={(x) => set('risk_clear_delivered', x)} />
+      <Check label="Rule 3: do not time a visit that began on the checkout page itself (for example a WhatsApp reminder link)" checked={v.risk_ignore_direct_checkout} onChange={(x) => set('risk_ignore_direct_checkout', x)} />
+      <Check label="Rule 4: add the PIN's own spread to the distance (large rural PINs)" checked={v.risk_gps_add_reach} onChange={(x) => set('risk_gps_add_reach', x)} />
+      <Check label="No cash on delivery answer at all for a PIN: keep COD available, but treat the checkout as Risky" checked={v.risk_cod_unknown_risky} onChange={(x) => set('risk_cod_unknown_risky', x)} />
       {RISK_NUMBERS.map(([k, label, help]) => <Input key={k} label={label} help={help} type="number" min="0" inputMode="numeric" value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />)}
-      <Input label="Generic landmark words" as="textarea" rows={2} help="Rule c: a landmark made only of these words is weak. Separate with commas." value={v.risk_generic_words ?? ''} onChange={(e) => set('risk_generic_words', e.target.value)} />
-      <Input label="Throwaway email domains" as="textarea" rows={3} help="Rule h. Separate with commas." value={v.risk_disposable_domains ?? ''} onChange={(e) => set('risk_disposable_domains', e.target.value)} />
+      <p className="s-sub">Cash on delivery by PIN uses the lists "COD off PINs" and "COD allowed PINs" in Delivery settings, and the Shadowfax serviceability check when SHADOWFAX_API_TOKEN is set in Vercel (see SETTINGS_GUIDE.md). Shadowfax does not report COD itself, so "cannot deliver to this PIN" means no COD there.</p>
       <button type="submit" className="s-btn">Save</button> <span role="status">{message}</span>
     </form>
   );

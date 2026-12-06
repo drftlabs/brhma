@@ -57,6 +57,7 @@ export default function CheckoutForm() {
   const [advance, setAdvance] = useState(0);
   const [riskCod, setRiskCod] = useState(null);
   const [riskTick, setRiskTick] = useState(0);
+  const [codOffText, setCodOffText] = useState('');
   const openedSent = useRef(false);
   const formRef = useRef(null);
 
@@ -97,7 +98,7 @@ export default function CheckoutForm() {
   const patch = useCallback((o) => setForm((f) => ({ ...f, ...o })), []);
   const clearError = useCallback((k) => setErrors((x) => (x[k] ? { ...x, [k]: undefined } : x)), []);
   const withGeo = (d) => ({ ...d, lat: geo.lat, lon: geo.lon, addressSource: geo.source, googlePin: geo.googlePin });
-  const codBlocked = pinInfo?.codOk === false;
+  const codBlocked = pinInfo?.codOk === false || Boolean(codOffText);
   // Asks the server whether cash on delivery needs an advance, once phone, email and address are filled in, and again when they change.
   const riskKey = JSON.stringify([form.name, form.email, form.phone, form.house, form.area, form.landmark, form.pincode, form.city, form.state, geo.lat, geo.lon, geo.source, geo.googlePin, bagKey, code, method, riskTick]);
   useEffect(() => {
@@ -108,7 +109,7 @@ export default function CheckoutForm() {
     const t = setTimeout(() => {
       api('/api/checkout/risk-quote', { cart: JSON.parse(bagKey), customer: withGeo(v.data), discountCode: code, method, sessionId: sessionId(), visitorId: visitorId() }).then((r) => {
         if (!live || !r.ok) return;
-        setAdvance(r.data.advance || 0); setRiskCod(r.data.cod || null);
+        setAdvance(r.data.advance || 0); setRiskCod(r.data.cod || null); setCodOffText(r.data.codOff ? r.data.codOffMessage || '' : '');
       });
     }, 500);
     return () => { live = false; clearTimeout(t); };
@@ -242,6 +243,7 @@ export default function CheckoutForm() {
             {totals.cod_fee > 0 && <p className="s-row"><span>COD charges</span><span>{rupees(totals.cod_fee)}</span></p>}
             <p className="s-row s-big"><span>Total</span><span>{rupees(totals.total)}</span></p>
             {method === 'cod' && totals.due_now > 0 && <p className="s-row"><span>Due on delivery</span><span>{rupees(totals.due_on_delivery)}</span></p>}
+            {method !== 'cod' && advanceOn && <p className="s-row" aria-hidden="true" style={{ visibility: 'hidden' }}><span>Due on delivery</span><span>{rupees(cd.due_on_delivery)}</span></p>}
           </div>
         )}
         {quoteError && <p className="s-error" role="alert">{quoteError} <button type="button" className="s-link" onClick={actions.openBag}>Open bag</button></p>}
@@ -258,6 +260,13 @@ export default function CheckoutForm() {
               {on?.prepaid_discount > 0 && <em className="s-save">You save {rupees(on.prepaid_discount)}</em>}</span>
             <span className="s-paycard-amt">{on ? rupees(on.total) : ''}<small>total to pay</small></span>
           </label>
+          {quote?.cod && codBlocked && (
+            <label className="s-paycard s-off" data-pay="cod" aria-disabled="true">
+              <input type="radio" name="pay" value="cod" checked={false} disabled readOnly />
+              <span className="s-paycard-main"><b>Cash on delivery</b>
+                <small data-cod-off>{codOffText || `Cash on delivery isn't available for this PIN.${on?.prepaid_discount > 0 ? ` Pay online and save ${rupees(on.prepaid_discount)}.` : ' Pay online instead.'}`}</small></span>
+            </label>
+          )}
           {quote?.cod && !codBlocked && (
             <label className={'s-paycard' + (method === 'cod' ? ' s-on' : '') + (advance > 0 ? ' s-tall' : '')} data-pay="cod">
               <input type="radio" name="pay" value="cod" checked={method === 'cod'} onChange={() => setMethod('cod')} disabled={busy} />

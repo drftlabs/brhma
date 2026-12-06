@@ -21,10 +21,10 @@ export default function Abandoned() {
         { k: 'cart', label: 'Bag', render: (r) => r.cart.map((i, n) => <div key={n}>{i.name}, size {i.size} × {i.qty}</div>) },
         { k: 'value', label: 'Value', render: (r) => rupees(r.value) },
         { k: 'risk', label: 'Risk', render: (r) => (r.risk?.verdict ? <>
-          <span className={'a-badge a-' + (r.risk.verdict === 'risky' ? 'bad' : 'good')}>{r.risk.verdict === 'risky' ? 'Risky' : 'Normal'}</span> <small>{r.risk.score}</small>
+          <span className={'a-badge a-' + (r.risk.verdict === 'risky' ? 'bad' : 'good')}>{r.risk.verdict === 'risky' ? 'Risky' : 'Normal'}</span>
           {r.risk.verdict === 'risky' && <div><small>{r.risk.token_shown ? 'Token asked, not paid' : r.risk.mode === 'shadow' ? 'Shadow mode, no token asked' : 'Token not shown yet'}</small></div>}
           {(r.risk.reasons || []).length > 0 && <ul className="a-reasons">{r.risk.reasons.map((x, i) => <li key={i}><small>{x.text}</small></li>)}</ul>}
-          {!r.risk.address_known && <small>Checked on contact details only</small>}</> : <small>Not checked</small>) },
+          {!r.risk.address_known && <small>Checked without an address</small>}</> : <small>Not checked</small>) },
         { k: 'rec', label: 'Why did they leave?', render: (r) => (r.visitor ? <><WatchLink v={r.visitor} compact /><br /><small>{r.visitor.label}, last action: {r.visitor.lastActionText}</small></> : <small>No visitor record</small>) },
         { k: 'act', label: 'Action', render: (r) => <>
           {r.wa_reminder_sent_at ? <small>WhatsApp reminder {when(r.wa_reminder_sent_at)}{r.recovery_code ? ` (${r.recovery_code})` : ''}<br /></small> : r.whatsapp_optin && r.phone ? <small>Agreed to a WhatsApp reminder<br /></small> : null}

@@ -22,14 +22,14 @@ export const POST = route(async (req) => {
   const old = must(await db().from('checkouts').select('recovered_order_id').eq('session_id', sid).maybeSingle());
   if (old?.recovered_order_id) row.recovered_order_id = null; // a new bag after an earlier order
   must(await db().from('checkouts').upsert(row, { onConflict: 'session_id' }).select('session_id'));
-  // The same risk check runs on the contact details alone, so the verdict shows on abandoned checkouts too.
+  // The same risk check runs on the contact details, the bag and the visit timing alone (no address yet), so the verdict shows on abandoned checkouts too.
   // The full check (with the address) from the checkout page is kept when it already exists.
   try {
     const known = must(await db().from('checkout_risk').select('address_known').eq('session_id', sid).maybeSingle());
     if (!known?.address_known && phone && isPhone(phone)) {
       const { commerce } = await getSettings();
-      const r = await evaluateRisk({ commerce, customer: { name: row.name, email: row.email || '', phone, landmark: '', address: '', pincode: '' }, lines, geo: null, pin: null, softFlags: 0, ip: clientIp(req), sessionId: sid, final: false, hasAddress: false });
-      if (r.result) await saveCheckoutRisk(sid, riskPatch(r, { name: row.name, phone, email: row.email, address_known: false }));
+      const r = await evaluateRisk({ commerce, customer: { name: row.name, email: row.email || '', phone }, lines, geo: null, pin: null, ip: clientIp(req), sessionId: sid, hasAddress: false });
+      if (r.result) await saveCheckoutRisk(sid, riskPatch(r, null, { name: row.name, phone, email: row.email, address_known: false }));
     }
   } catch { /* the risk note is optional */ }
   return json({ ok: true });

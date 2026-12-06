@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assessRisk, tokenFor, tokenState, junkName, junkEmail, weakLandmark, hashIp, addressKey, indiaHour, advanceMismatch, RISK_DEFAULTS } from '../lib/order-risk.js';
+import { assessRisk, tokenFor, tokenState, hashIp, advanceMismatch, paymentBlock, codOffMessage, unitsOutsideBundle, RISK_DEFAULTS } from '../lib/order-risk.js';
+import { codAvailability, adminAnswer } from '../lib/cod-availability.js';
 import { computeTotals, prepaidDiscount, paymentState } from '../lib/pricing.js';
 import { planAction } from '../lib/order-actions.js';
 import { cleanSettings } from '../lib/settings-clean.js';
@@ -8,122 +9,159 @@ import { tokenStateOf, outcomeOf, riskReport } from '../lib/risk-report.js';
 
 // 2026-12-06 12:00 India time = 06:30 UTC
 const NOON = Date.UTC(2026, 11, 6, 6, 30);
-const ist = (h, m = 0) => Date.UTC(2026, 11, 6, h, m) - 330 * 60e3;
-const base = { name: 'Rahul Sharma', email: 'rahul.sharma@gmail.com', phone: '9876543210', landmark: 'Shiv Mandir', hasAddress: true, geo: { lat: 28.6, lon: 77.2 }, pin: { lat: 28.6, lon: 77.2 }, softFlags: 0, lines: [{ productId: 'p1', size: 'M', name: 'Orbit' }], openedAtMs: NOON - 120e3, checkFill: true, nowMs: NOON };
-const calm = { recent: [], failures: [], delivered: 0, ipOrders: 1, sameAddressOtherPhone: [], flag: null };
+const daysAgo = (d) => new Date(NOON - d * 86400e3).toISOString();
+const base = { phone: '9876543210', email: 'rahul@gmail.com', lines: [{ productId: 'p1', size: 'M', qty: 1, name: 'Orbit Hoodie' }], safeCode: false, geo: null, pin: null, hasAddress: true, landedAtMs: null, openedAtMs: null, landedOnCheckout: false, codUnknown: false, nowMs: NOON };
+const calm = { orders: [], ipOrders: [], flag: null };
 const run = (o = {}, h = {}, s = {}) => assessRisk(s, { ...base, ...o }, { ...calm, ...h });
 const codes = (r) => r.reasons.map((x) => x.code);
-const daysAgo = (d) => new Date(NOON - d * 86400e3).toISOString();
+const order = (status, extra = {}) => ({ order_number: 'BR1042', created_at: daysAgo(3), status, stage: 'confirmed', shipped_at: null, ...extra });
 
-test('a clean order is Normal', () => { const r = run(); assert.equal(r.verdict, 'normal'); assert.equal(r.score, 0); assert.deepEqual(r.reasons, []); });
+test('a clean checkout is Normal and has no reasons', () => { const r = run(); assert.equal(r.verdict, 'normal'); assert.deepEqual(r.reasons, []); });
 
-test('rule a: another order with the same phone or email within 14 days is Risky; after 14 days it is not', () => {
-  assert.equal(run({}, { recent: [{ order_number: 'BR1042', created_at: daysAgo(3), status: 'processing', via: 'phone' }] }).verdict, 'risky');
-  const r = run({}, { recent: [{ order_number: 'BR1042', created_at: daysAgo(3), status: 'processing', via: 'phone' }] });
-  assert.match(r.reasons[0].text, /BR1042 3 days ago with the same phone, not yet delivered/);
-  assert.equal(run({}, { recent: [{ order_number: 'BR1', created_at: daysAgo(13.9), status: 'shipped', via: 'email' }] }).verdict, 'risky');
-  assert.equal(run({}, { recent: [{ order_number: 'BR1', created_at: daysAgo(14.1), status: 'shipped', via: 'email' }] }).verdict, 'normal');
-  // cancelled by us before shipping does not count
-  assert.equal(run({}, { recent: [{ order_number: 'BR1', created_at: daysAgo(1), status: 'cancelled', shipped_at: null, via: 'phone' }] }).verdict, 'normal');
-  assert.equal(run({}, { recent: [{ order_number: 'BR1', created_at: daysAgo(1), status: 'cancelled', shipped_at: daysAgo(0.5), via: 'phone' }] }).verdict, 'risky');
+test('rule 1: the latest earlier order is not Delivered (every status), any one is enough', () => {
+  const cases = { paid: /Confirmed/, processing: /still Processing/, shipped: /Shipped/, rto: /RTO/, refused: /Refused/ };
+  for (const [status, re] of Object.entries(cases)) { const r = run({}, { orders: [order(status)] }); assert.equal(r.verdict, 'risky', status); assert.deepEqual(codes(r), ['last_order']); assert.match(r.reasons[0].text, new RegExp('Last order BR1042 is ')); assert.match(r.reasons[0].text, re); }
+  assert.match(run({}, { orders: [order('shipped', { stage: 'out_for_delivery' })] }).reasons[0].text, /Out for delivery/);
+  assert.equal(run({}, { orders: [order('delivered')] }).verdict, 'normal', 'same phone with a delivered order is Normal');
 });
-test('rule b: an earlier RTO or refusal is Risky, for phone, email or address', () => {
-  for (const via of ['phone', 'email', 'address']) for (const status of ['rto', 'refused']) assert.equal(run({}, { failures: [{ order_number: 'BR9', status, via }] }).verdict, 'risky', via + status);
+test('rule 1: cancelled before shipping is ignored, so the one before it decides', () => {
+  assert.equal(run({}, { orders: [order('cancelled')] }).verdict, 'normal', 'only a cancelled order');
+  assert.equal(run({}, { orders: [order('cancelled', { order_number: 'BR2', created_at: daysAgo(1) }), order('delivered', { order_number: 'BR1', created_at: daysAgo(30) })] }).verdict, 'normal');
+  assert.equal(run({}, { orders: [order('cancelled', { order_number: 'BR2', created_at: daysAgo(1) }), order('processing', { order_number: 'BR1', created_at: daysAgo(30) })] }).reasons[0].text, 'Last order BR1 is still Processing.');
+  assert.equal(run({}, { orders: [order('cancelled', { shipped_at: daysAgo(2) })] }).verdict, 'risky', 'cancelled after it shipped still counts');
+  assert.equal(run({}, { orders: [order('pending_payment')] }).verdict, 'normal', 'a payment that never completed is not an order');
 });
-test('rule c: landmark missing, short or generic', () => {
-  for (const l of ['', 'abc', 'na', 'near home', 'Nearby', 'same house', 'test']) assert.ok(codes(run({ landmark: l })).includes('landmark'), l);
-  for (const l of ['Shiv Mandir', 'Sector 5 market', 'near Apollo Pharmacy']) assert.ok(!codes(run({ landmark: l })).includes('landmark'), l);
-  assert.equal(run({ landmark: 'na' }).verdict, 'risky');
-  assert.ok(weakLandmark('home', 'home'), 'editable list');
-  assert.ok(!weakLandmark('home sweet apartments', 'home'));
-});
-test('rule d: pinned location 199 km passes, 200 km is Risky', () => {
-  const at = (km) => ({ geo: { lat: 28.6 + km / 111.195, lon: 77.2 }, pin: { lat: 28.6, lon: 77.2 } });
-  assert.ok(!codes(run(at(199))).includes('far'));
-  assert.ok(codes(run(at(200.5))).includes('far'));
-  assert.equal(run(at(300)).verdict, 'risky');
-  const typed = run({ geo: { lat: null, lon: null } });
-  assert.ok(!codes(typed).includes('far')); assert.ok(typed.unavailable.some((u) => u.code === 'far'));
-});
-test('rule e: filled in under 20 seconds is Risky: 19 yes, 21 no', () => {
-  assert.ok(codes(run({ openedAtMs: NOON - 19e3 })).includes('fast'));
-  assert.ok(!codes(run({ openedAtMs: NOON - 21e3 })).includes('fast'));
-  assert.match(run({ openedAtMs: NOON - 14e3 }).reasons[0].text, /14 seconds/);
-  const none = run({ openedAtMs: null }); assert.ok(!codes(none).includes('fast')); assert.ok(none.unavailable.some((u) => u.code === 'fast'));
-  assert.ok(!codes(run({ openedAtMs: NOON - 5e3, checkFill: false })).includes('fast'), 'only when the order is submitted');
-});
-test('rule f: late night in India time, 25 points, boundaries', () => {
-  const night = (h, m) => codes(run({ nowMs: ist(h, m), openedAtMs: ist(h, m) - 120e3 })).includes('night');
-  assert.ok(night(0, 0)); assert.ok(night(4, 59)); assert.ok(!night(5, 0)); assert.ok(!night(23, 59)); assert.ok(night(2, 30));
-  const r = run({ nowMs: ist(1, 0), openedAtMs: ist(1, 0) - 120e3 });
-  assert.equal(r.score, 25); assert.equal(r.verdict, 'normal', '25 alone is under the threshold of 40');
-  assert.equal(indiaHour(Date.UTC(2026, 11, 5, 18, 30)), 0);
-});
-test('rule g: several sizes of one item, 30 points', () => {
-  const r = run({ lines: [{ productId: 'p1', size: 'M', name: 'Orbit' }, { productId: 'p1', size: 'L', name: 'Orbit' }] });
-  assert.ok(codes(r).includes('sizes')); assert.equal(r.score, 30); assert.equal(r.verdict, 'normal');
-  assert.ok(!codes(run({ lines: [{ productId: 'p1', size: 'M' }, { productId: 'p2', size: 'L' }] })).includes('sizes'));
-});
-test('rule h: junk names and emails', () => {
-  for (const n of ['asdf', 'qwerty uiop', 'aaaa', 'x', 'A B', 'Test 12 34', 'xxxxxx']) assert.ok(junkName(n), n);
-  for (const n of ['Rahul Sharma', 'Aditi Rao', 'Mo Lee']) assert.ok(!junkName(n), n);
-  const dis = RISK_DEFAULTS.risk_disposable_domains;
-  for (const e of ['x@mailinator.com', 'asdfgh@gmail.com', 'aaaaaa@gmail.com', 'zzzz1@yahoo.com']) assert.ok(junkEmail(e, dis), e);
-  for (const e of ['rahul.sharma@gmail.com', 'aditi99@outlook.com']) assert.ok(!junkEmail(e, dis), e);
-  const r = run({ name: 'asdf', email: 'asdfgh@mailinator.com' });
-  assert.ok(codes(r).includes('junk')); assert.equal(r.score, 40); assert.equal(r.verdict, 'risky');
-});
-test('rule i: many orders from one network', () => {
-  assert.ok(!codes(run({}, { ipOrders: 2 })).includes('ip'));
-  assert.equal(run({}, { ipOrders: 3 }).verdict, 'risky');
-  const n = run({}, { ipOrders: null }); assert.ok(n.unavailable.some((u) => u.code === 'ip'));
-});
-test('rule j: same address, different phone, within the window', () => {
-  assert.equal(run({}, { sameAddressOtherPhone: [{ order_number: 'BR7', created_at: daysAgo(5) }] }).verdict, 'risky');
-  assert.equal(run({}, { sameAddressOtherPhone: [{ order_number: 'BR7', created_at: daysAgo(15) }] }).verdict, 'normal');
-});
-test('rule k: each address notice is 15 points; three make Risky', () => {
-  assert.equal(run({ softFlags: 1 }).score, 15);
-  assert.equal(run({ softFlags: 2 }).verdict, 'normal');
-  assert.equal(run({ softFlags: 3 }).verdict, 'risky');
-});
-test('points add up and thresholds are editable', () => {
-  const r = run({ nowMs: ist(2, 0), openedAtMs: ist(2, 0) - 120e3, softFlags: 1 }); // 25 + 15 = 40
-  assert.equal(r.score, 40); assert.equal(r.verdict, 'risky');
-  assert.equal(run({ nowMs: ist(2, 0), openedAtMs: ist(2, 0) - 120e3, softFlags: 1 }, {}, { risk_threshold: 41 }).verdict, 'normal');
-  assert.equal(run({ landmark: 'na' }, {}, { risk_pts_landmark: 10 }).verdict, 'normal');
+test('rule 1: only the LATEST earlier order counts, whatever its age', () => {
+  assert.equal(run({}, { orders: [order('delivered', { created_at: daysAgo(2), order_number: 'BR9' }), order('rto', { created_at: daysAgo(90), order_number: 'BR1' })] }).verdict, 'normal', 'a later delivery wins over an old RTO');
+  assert.equal(run({}, { orders: [order('rto', { created_at: daysAgo(2), order_number: 'BR9' }), order('delivered', { created_at: daysAgo(90), order_number: 'BR1' })] }).verdict, 'risky', 'a later RTO beats an old delivery');
+  assert.equal(run({}, { orders: [order('processing', { created_at: daysAgo(400) })] }).verdict, 'risky', 'no time limit');
 });
 
-test('trusted customers: a delivered order skips rules a, c to k; rule b still applies', () => {
-  const messy = { landmark: 'na', name: 'asdf', openedAtMs: NOON - 3e3 };
-  const recent = [{ order_number: 'BR1', created_at: daysAgo(2), status: 'processing', via: 'phone' }];
-  assert.equal(run(messy, { delivered: 1, recent }).verdict, 'normal');
-  assert.equal(run(messy, { delivered: 1, recent }).trusted, true);
-  assert.equal(run(messy, { delivered: 0, recent }).verdict, 'risky');
-  assert.equal(run(messy, { delivered: 1, recent }, { risk_trust_skip: false }).verdict, 'risky', 'the setting turns the exemption off');
-  assert.equal(run(messy, { flag: 'trusted', recent }).verdict, 'normal', 'manual Trusted works without a delivered order');
-  // rule b overrides trust, automatic or manual
-  const fail = [{ order_number: 'BR3', status: 'rto', via: 'phone' }];
-  assert.equal(run({}, { delivered: 3, failures: fail }).verdict, 'risky');
-  assert.equal(run({}, { flag: 'trusted', failures: fail }).verdict, 'risky');
-  // always-token wins over trust and makes a clean order Risky
-  assert.equal(run({}, { flag: 'always_token' }).verdict, 'risky');
-  assert.equal(run({}, { flag: 'always_token', delivered: 5 }).verdict, 'risky');
+test('rule 2: same IP, different phone or email, is Risky, even if that earlier order was delivered', () => {
+  const ip = (extra) => ({ order_number: 'BR1050', created_at: daysAgo(5), status: 'delivered', phone: '9000000001', email: 'rahul@gmail.com', ...extra });
+  const r = run({}, { ipOrders: [ip()] });
+  assert.equal(r.verdict, 'risky'); assert.deepEqual(codes(r), ['ip_reuse']); assert.equal(r.reasons[0].text, 'Same IP as order BR1050 placed under a different phone.');
+  assert.match(run({}, { ipOrders: [ip({ phone: '9876543210', email: 'other@gmail.com' })] }).reasons[0].text, /different email\./);
+  assert.match(run({}, { ipOrders: [ip({ email: 'other@gmail.com' })] }).reasons[0].text, /different phone and email\./);
+  assert.equal(run({}, { ipOrders: [ip({ phone: '9876543210' })] }).verdict, 'normal', 'same phone and email: same person');
+  assert.equal(run({}, { ipOrders: [ip({ phone: '9876543210', email: 'RAHUL@gmail.com' })] }).verdict, 'normal', 'email case does not matter');
+});
+test('rule 2: the window, cancelled orders, a missing IP, and the delivered-customer setting', () => {
+  const ip = (extra) => ({ order_number: 'BR1050', created_at: daysAgo(13), status: 'processing', phone: '9000000001', email: 'x@y.in', ...extra });
+  assert.equal(run({}, { ipOrders: [ip()] }).verdict, 'risky');
+  assert.equal(run({}, { ipOrders: [ip({ created_at: daysAgo(15) })] }).verdict, 'normal', 'older than 14 days');
+  assert.equal(run({}, { ipOrders: [ip({ created_at: daysAgo(15) })] }, { risk_ip_days: 30 }).verdict, 'risky', 'the window is a setting');
+  assert.equal(run({}, { ipOrders: [ip({ status: 'cancelled' })] }).verdict, 'normal');
+  const none = run({}, { ipOrders: null }); assert.equal(none.verdict, 'normal'); assert.ok(none.unavailable.some((u) => u.code === 'ip_reuse'));
+  // a customer whose latest order was delivered clears rule 2 as well (setting, default on)
+  const mine = [order('delivered')];
+  assert.equal(run({}, { orders: mine, ipOrders: [ip()] }).verdict, 'normal');
+  assert.equal(run({}, { orders: mine, ipOrders: [ip()] }, { risk_clear_delivered: false }).verdict, 'risky');
+  assert.equal(run({}, { orders: [order('processing')], ipOrders: [ip()] }).reasons.length, 2, 'both rules fire for a customer with an open order');
 });
 
-test('IP hashing: salted, stable, never the raw address', () => {
-  const a = hashIp('203.0.113.9', 'salt1'); const b = hashIp('203.0.113.9', 'salt2');
-  assert.equal(a, hashIp('203.0.113.9', 'salt1')); assert.notEqual(a, b);
-  assert.ok(!a.includes('203') && a.length === 32 && /^[0-9a-f]+$/.test(a));
-  assert.equal(hashIp('unknown', 's'), null); assert.equal(hashIp('', 's'), null);
-});
-test('the address key matches the same address typed differently', () => {
-  assert.equal(addressKey('12/B, Green Park', '110016'), addressKey('12 b green-park', '110016'));
-  assert.notEqual(addressKey('12 B Green Park', '110016'), addressKey('12 B Green Park', '110017'));
+test('rule 3: 44 seconds after landing is Risky, 46 is not, exactly 45 is not', () => {
+  const at = (sec) => ({ landedAtMs: NOON - 60e3, openedAtMs: NOON - 60e3 + sec * 1000 });
+  const r = run(at(44)); assert.equal(r.verdict, 'risky'); assert.deepEqual(codes(r), ['fast']); assert.equal(r.reasons[0].text, 'Reached checkout 44 seconds after landing.');
+  assert.equal(run(at(46)).verdict, 'normal'); assert.equal(run(at(45)).verdict, 'normal');
+  assert.equal(run(at(31)).reasons[0].text, 'Reached checkout 31 seconds after landing.');
+  assert.equal(run(at(44), {}, { risk_checkout_seconds: 40 }).verdict, 'normal', 'the number is a setting');
+  const t = run({ landedAtMs: null, openedAtMs: NOON }); assert.equal(t.verdict, 'normal'); assert.ok(t.unavailable.some((u) => u.code === 'fast'), 'skipped, and said so');
+  assert.equal(run({ landedAtMs: NOON, openedAtMs: NOON - 5e3 }).verdict, 'normal', 'a clock that runs backwards is not a rule');
+  const direct = run({ ...at(5), landedOnCheckout: true }); assert.equal(direct.verdict, 'normal'); assert.ok(direct.unavailable.some((u) => u.code === 'fast'));
+  assert.equal(run({ ...at(5), landedOnCheckout: true }, {}, { risk_ignore_direct_checkout: false }).verdict, 'risky');
 });
 
+test('rule 4: GPS 19.9 km from the PIN is fine, 20.1 km is Risky, and without GPS the rule never applies', () => {
+  const pin = { pin: '560001', lat: 12.9716, lon: 77.5946, reach: 12 };
+  const gpsAt = (km, source = 'gps') => ({ geo: { lat: 12.9716 + km / 111.195, lon: 77.5946, source }, pin });
+  assert.equal(run(gpsAt(19.9)).verdict, 'normal'); assert.equal(run(gpsAt(20.1)).verdict, 'risky');
+  const r = run(gpsAt(43)); assert.deepEqual(codes(r), ['gps_far']); assert.equal(r.reasons[0].text, 'GPS location 43 km from PIN 560001.');
+  assert.equal(run(gpsAt(300, 'typed')).verdict, 'normal', 'typed address: no GPS');
+  assert.equal(run(gpsAt(300, 'google')).verdict, 'normal', 'a Google suggestion is not GPS');
+  assert.equal(run({ geo: null, pin }).verdict, 'normal');
+  assert.equal(run({ geo: { lat: null, lon: null, source: 'gps' }, pin }).verdict, 'normal');
+  assert.equal(run(gpsAt(25), {}, { risk_gps_km: 30 }).verdict, 'normal', 'the distance is a setting');
+  assert.equal(run(gpsAt(25), {}, { risk_gps_add_reach: true }).verdict, 'normal', 'the PIN spread (12 km) is added when the setting is on');
+  assert.equal(run(gpsAt(33), {}, { risk_gps_add_reach: true }).verdict, 'risky');
+  assert.equal(run({ geo: { lat: 12.9716, lon: 77.5946, source: 'gps' }, pin: null }).verdict, 'normal', 'no PIN position: skipped');
+});
+
+test('rule 5: two or more units outside a bundle is Risky; bundles and safe codes are not counted', () => {
+  const L = (name, qty = 1, bundle = '') => ({ productId: name, size: 'M', qty, name, ...(bundle ? { bundle } : {}) });
+  assert.equal(run({ lines: [L('a')] }).verdict, 'normal', 'one unit');
+  const same = run({ lines: [L('a', 2)] }); assert.equal(same.verdict, 'risky', 'the same product twice'); assert.equal(same.reasons[0].text, '2 units that are not a bundle.');
+  assert.equal(run({ lines: [L('a'), L('b')] }).verdict, 'risky', 'two different products');
+  assert.equal(run({ lines: [L('a', 1, 'bunAAAA'), L('b', 1, 'bunAAAA')] }).verdict, 'normal', 'a bundle alone');
+  assert.equal(run({ lines: [L('a', 1, 'bunAAAA'), L('b', 1, 'bunAAAA'), L('c')] }).verdict, 'normal', 'a bundle plus one single');
+  const two = run({ lines: [L('a', 1, 'bunAAAA'), L('b', 1, 'bunAAAA'), L('c'), L('d')] }); assert.equal(two.verdict, 'risky', 'a bundle plus two singles'); assert.equal(two.reasons[0].text, '2 units that are not a bundle.');
+  assert.equal(run({ lines: [L('a'), L('b'), L('c')], safeCode: true }).verdict, 'normal', 'a combo code staff marked safe');
+  assert.equal(run({ lines: [L('a'), L('b'), L('c')] }).reasons[0].text, '3 units that are not a bundle.');
+  assert.equal(unitsOutsideBundle([L('a', 3), L('b', 1, 'bunAAAA')]), 3);
+  assert.equal(run({ lines: [L('a'), L('b')] }, {}, { risk_units: 3 }).verdict, 'normal', 'the number is a setting');
+});
+
+test('the rules combine: every rule that fires is listed, and one is enough for Risky', () => {
+  const r = run({ lines: [{ productId: 'a', qty: 2 }], landedAtMs: NOON - 60e3, openedAtMs: NOON - 60e3 + 31e3, geo: { lat: 13.3, lon: 77.59, source: 'gps' }, pin: { pin: '560001', lat: 12.9716, lon: 77.5946, reach: 0 } },
+    { orders: [order('processing')], ipOrders: [{ order_number: 'BR1050', created_at: daysAgo(2), status: 'delivered', phone: '9000000001', email: 'z@z.in' }] });
+  assert.deepEqual(codes(r), ['last_order', 'ip_reuse', 'fast', 'gps_far', 'units']); assert.equal(r.verdict, 'risky');
+});
+test('the removed rules no longer exist: address quality, landmark, night, sizes, junk names and many orders change nothing', () => {
+  const r = run({ landmark: 'na', name: 'asdf', email: 'asdf@mailinator.com', softFlags: 5, lines: [{ productId: 'p1', size: 'M', qty: 1 }], nowMs: Date.UTC(2026, 11, 5, 21, 0) }, { ipOrders: [] });
+  assert.equal(r.verdict, 'normal'); assert.deepEqual(r.reasons, []);
+  assert.ok(!('score' in r));
+});
+test('Trusted always wins; Always-token always makes Risky', () => {
+  const bad = { orders: [order('rto')] };
+  assert.equal(run({}, { ...bad, flag: 'trusted' }).verdict, 'normal'); assert.equal(run({}, { ...bad, flag: 'trusted' }).trusted, true);
+  assert.equal(run({}, { flag: 'always_token' }).verdict, 'risky'); assert.deepEqual(codes(run({}, { flag: 'always_token', orders: [order('delivered')] })), ['always_token']);
+});
+test('COD answer unknown for a PIN: Risky only while the setting is on', () => {
+  assert.deepEqual(codes(run({ codUnknown: true })), ['cod_unknown']);
+  assert.equal(run({ codUnknown: true }, {}, { risk_cod_unknown_risky: false }).verdict, 'normal');
+});
+
+// --- Cash on delivery by PIN ---------------------------------------------------------------------------
+const fakeCache = (seed = {}) => { const m = new Map(Object.entries(seed)); return { m, get: async (p) => m.get(p) || null, set: async (p, available, source) => { m.set(p, { available, source, checked_at: new Date(NOON).toISOString() }); } }; };
+const fakeSfx = (answers, { configured = true } = {}) => { const calls = []; return { calls, name: 'Shadowfax', configured, check: async (pin) => { calls.push(pin); const a = answers[pin]; if (a instanceof Error) throw a; return a === undefined ? null : { available: a }; } }; };
+const hoursAgo = (h) => new Date(NOON - h * 3600e3).toISOString();
+
+test('COD by PIN: the admin lists decide first', async () => {
+  const lists = { codOffPins: '110001, 79*', codOnPins: '' };
+  assert.equal(adminAnswer('110001', lists), false); assert.equal(adminAnswer('790001', lists), false); assert.equal(adminAnswer('560001', lists), null);
+  assert.equal(adminAnswer('560001', { codOnPins: '560*' }), true); assert.equal(adminAnswer('110001', { codOnPins: '560*' }), false, 'a PIN outside the allowed list');
+  const sfx = fakeSfx({ 110001: true });
+  const off = await codAvailability('110001', { lists, provider: sfx, now: NOON });
+  assert.deepEqual([off.available, off.source], [false, 'admin_list']); assert.equal(sfx.calls.length, 0, 'the courier is not even asked');
+});
+test('COD by PIN: Shadowfax says yes or no, and the answer is cached for 24 hours', async () => {
+  const cache = fakeCache(); const sfx = fakeSfx({ 560001: true, 799999: false });
+  const yes = await codAvailability('560001', { provider: sfx, cache, now: NOON }); assert.deepEqual([yes.available, yes.source, yes.unknown], [true, 'shadowfax', false]);
+  const no = await codAvailability('799999', { provider: sfx, cache, now: NOON }); assert.deepEqual([no.available, no.source], [false, 'shadowfax']);
+  assert.equal(sfx.calls.length, 2);
+  const again = await codAvailability('560001', { provider: sfx, cache, now: NOON + 3600e3 }); assert.equal(again.source, 'shadowfax_cache'); assert.equal(sfx.calls.length, 2, 'no second call inside 24 hours');
+  const later = await codAvailability('560001', { provider: sfx, cache, now: NOON + 25 * 3600e3 }); assert.equal(later.source, 'shadowfax'); assert.equal(sfx.calls.length, 3, 'asked again after 24 hours');
+  const short = await codAvailability('560001', { provider: sfx, cache, ttlHours: 1, now: NOON + 2 * 3600e3 }); assert.equal(short.source, 'shadowfax', 'the cache time is a setting');
+});
+test('COD by PIN: when Shadowfax fails, the last cached answer, then the admin list, then "no answer"', async () => {
+  const broken = fakeSfx({ 560001: new Error('timeout'), 560002: new Error('boom'), 560003: new Error('boom') });
+  const stale = fakeCache({ 560001: { available: false, source: 'Shadowfax', checked_at: hoursAgo(80) } });
+  const a = await codAvailability('560001', { provider: broken, cache: stale, now: NOON }); assert.deepEqual([a.available, a.source, a.unknown], [false, 'shadowfax_stale_cache', false]);
+  const b = await codAvailability('560002', { lists: { codOnPins: '560002' }, provider: broken, cache: fakeCache(), now: NOON }); assert.deepEqual([b.available, b.source, b.unknown], [true, 'admin_list', false]);
+  const c = await codAvailability('560003', { provider: broken, cache: fakeCache(), now: NOON }); assert.deepEqual([c.available, c.source, c.unknown], [true, 'none', true], 'COD stays available, and the checkout is Risky');
+  const nullAnswer = await codAvailability('560009', { provider: fakeSfx({}), cache: fakeCache(), now: NOON }); assert.equal(nullAnswer.unknown, true);
+});
+test('COD by PIN: with no courier set up nothing is unknown, so nothing becomes Risky for that', async () => {
+  const none = await codAvailability('560001', { provider: fakeSfx({}, { configured: false }), cache: fakeCache(), now: NOON });
+  assert.deepEqual([none.available, none.source, none.unknown], [true, 'none', false]);
+  assert.equal((await codAvailability('560001', { now: NOON })).unknown, false);
+});
+
+// --- Money and the server's last word ----------------------------------------------------------------------
 const SETTINGS = { shipping_fee: 99, free_shipping_min: 2999, cod_enabled: true, cod_fee: 100, cod_free_shipping: false, cod_upfront_percent: 0, prepaid_discount_type: 'flat', prepaid_discount_value: 150, prepaid_discount_min: 1000 };
 const LINES = [{ productId: 'p1', size: 'M', qty: 1, price: 2100, name: 'x' }];
+const onlineSaving = computeTotals({ lines: LINES, method: 'online', settings: SETTINGS }).prepaid_discount;
+
 test('token: a Risky COD order is paid online now and adjusted in the total', () => {
   const t = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS, tokenAmount: 99 });
   assert.equal(t.due_now, 99); assert.equal(t.due_on_delivery, t.total - 99); assert.equal(t.token_required, true);
@@ -135,22 +173,28 @@ test('Normal COD is unchanged and prepaid is unaffected by the token', () => {
   const on = computeTotals({ lines: LINES, method: 'online', settings: SETTINGS });
   assert.deepEqual(computeTotals({ lines: LINES, method: 'online', settings: SETTINGS, tokenAmount: 99 }), on);
   assert.equal(on.due_now, on.total);
+  assert.equal(paymentBlock({ method: 'cod', cod: { available: true }, totals: n, expectedDue: 0 }), null, 'Normal COD goes through');
+  assert.equal(paymentBlock({ method: 'online', cod: { available: false }, totals: on, expectedDue: undefined }), null, 'prepaid goes through even where COD is off');
 });
 test('the saving shown equals the real prepaid discount, and none is shown when it does not apply', () => {
-  const on = computeTotals({ lines: LINES, method: 'online', settings: SETTINGS });
-  assert.equal(on.prepaid_discount, prepaidDiscount(2100, SETTINGS)); assert.equal(on.prepaid_discount, 150);
-  const small = computeTotals({ lines: [{ ...LINES[0], price: 800 }], method: 'online', settings: SETTINGS });
-  assert.equal(small.prepaid_discount, 0, 'below the minimum order');
+  assert.equal(onlineSaving, prepaidDiscount(2100, SETTINGS)); assert.equal(onlineSaving, 150);
+  assert.equal(computeTotals({ lines: [{ ...LINES[0], price: 800 }], method: 'online', settings: SETTINGS }).prepaid_discount, 0, 'below the minimum order');
   assert.equal(computeTotals({ lines: LINES, method: 'online', settings: { ...SETTINGS, prepaid_discount_type: 'percent', prepaid_discount_value: 10 } }).prepaid_discount, 210);
+  assert.equal(codOffMessage(150), "Cash on delivery isn't available for this PIN. Pay online and save ₹150.");
+  assert.equal(codOffMessage(0), "Cash on delivery isn't available for this PIN. Pay online instead.", 'the saving line is hidden when no discount applies');
 });
 test('the server refuses COD without the advance, even if the browser is tampered with', () => {
   const t = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS, tokenAmount: 99 });
-  assert.match(advanceMismatch(t, 0, 'cod'), /advance of ₹99/);
-  assert.match(advanceMismatch(t, undefined, 'cod'), /advance of ₹99/);
-  assert.equal(advanceMismatch(t, 99, 'cod'), null);
-  const normal = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS });
-  assert.equal(advanceMismatch(normal, 0, 'cod'), null); assert.equal(advanceMismatch(normal, undefined, 'cod'), null);
+  for (const sent of [0, undefined, NaN, 50]) { const b = paymentBlock({ method: 'cod', cod: { available: true }, totals: t, expectedDue: sent }); assert.equal(b.status, 409, String(sent)); assert.match(b.message, /advance of ₹99/); assert.equal(b.extra.advance, 99); }
+  assert.equal(paymentBlock({ method: 'cod', cod: { available: true }, totals: t, expectedDue: 99 }), null);
   assert.equal(advanceMismatch(t, 0, 'online'), null);
+});
+test('the server refuses COD for a PIN where it is not available, even if the browser is tampered with', () => {
+  const normal = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS });
+  const b = paymentBlock({ method: 'cod', cod: { available: false, source: 'shadowfax' }, totals: normal, expectedDue: 0, onlineSaving });
+  assert.equal(b.status, 422); assert.equal(b.message, "Cash on delivery isn't available for this PIN. Pay online and save ₹150."); assert.equal(b.extra.fields.pincode, b.message); assert.equal(b.extra.codUnavailable, true);
+  const risky = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS, tokenAmount: 99 });
+  assert.equal(paymentBlock({ method: 'cod', cod: { available: false }, totals: risky, expectedDue: 99 }).status, 422, 'a paid token does not open COD for a non-COD PIN');
 });
 test('modes: only On asks for the advance; Shadow and Off change nothing for customers', () => {
   const risky = { verdict: 'risky' };
@@ -159,13 +203,29 @@ test('modes: only On asks for the advance; Shadow and Off change nothing for cus
   assert.equal(tokenFor({ risk_mode: 'off', risk_token_amount: 99 }, risky), 0);
   assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 99 }, { verdict: 'normal' }), 0);
   assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 150 }, risky), 150, 'amount is editable');
+  // In Shadow mode a Risky checkout still gets the normal COD totals and no mismatch.
+  const shadow = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS, tokenAmount: tokenFor({ risk_mode: 'shadow' }, risky) });
+  assert.equal(shadow.due_now, 0); assert.equal(paymentBlock({ method: 'cod', cod: { available: true }, totals: shadow, expectedDue: 0 }), null);
 });
-test('settings: risk values validate', () => {
-  const cur = { ...RISK_DEFAULTS };
+
+test('IP hashing: salted, stable, never the raw address', () => {
+  const a = hashIp('203.0.113.9', 'salt1'); const b = hashIp('203.0.113.9', 'salt2');
+  assert.equal(a, hashIp('203.0.113.9', 'salt1')); assert.notEqual(a, b);
+  assert.ok(!a.includes('203') && a.length === 32 && /^[0-9a-f]+$/.test(a));
+  assert.equal(hashIp('unknown', 's'), null); assert.equal(hashIp('', 's'), null);
+});
+test('settings: risk values validate, and the earlier points settings are dropped', () => {
+  const cur = { ...RISK_DEFAULTS, risk_threshold: 40, risk_pts_junk: 40, risk_far_km: 200 };
   assert.equal(cleanSettings('commerce', { risk_mode: 'shadow' }, cur).risk_mode, 'shadow');
   assert.throws(() => cleanSettings('commerce', { risk_mode: 'maybe' }, cur));
-  assert.throws(() => cleanSettings('commerce', { risk_threshold: -1 }, cur));
+  assert.throws(() => cleanSettings('commerce', { risk_units: 1 }, cur), /2 or more/);
+  assert.throws(() => cleanSettings('commerce', { risk_gps_km: 0 }, cur));
+  assert.throws(() => cleanSettings('commerce', { risk_checkout_seconds: -3 }, cur));
   assert.equal(cleanSettings('commerce', { risk_token_amount: '149' }, cur).risk_token_amount, 149);
+  const saved = cleanSettings('commerce', { risk_checkout_seconds: '30' }, cur);
+  assert.equal(saved.risk_checkout_seconds, 30);
+  for (const gone of ['risk_threshold', 'risk_pts_junk', 'risk_far_km']) assert.ok(!(gone in saved), gone + ' is gone');
+  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 45); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'on');
 });
 test('RTO and refused: staff actions need a reason and a shipped order', () => {
   const shipped = { status: 'shipped', stage_times: {} };

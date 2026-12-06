@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { api, useData, Status, Title, Table } from './ui';
 import { WatchLink } from './RecordingLinks';
 import { rupees, when } from '@/lib/format';
+import { RULES } from '@/lib/risk-rules';
 
-const REASONS = [['repeat', 'Repeat order'], ['failure', 'Past RTO or refusal'], ['landmark', 'Weak landmark'], ['far', 'Far from PIN'], ['fast', 'Fast fill'], ['night', 'Late night'], ['sizes', 'Several sizes'], ['junk', 'Junk name or email'], ['ip', 'Many orders, one network'], ['sameaddr', 'Same address, other phone'], ['softflags', 'Address notices'], ['always_token', 'Marked always-token']];
+const REASONS = Object.entries(RULES);
 const Pct = ({ v }) => (v === null || v === undefined ? '–' : v + '%');
 
 function Report({ report }) {
@@ -58,8 +59,7 @@ export default function RiskCheckouts() {
             { k: 'name', label: 'Customer', render: (r) => r.name || r.visitor?.label || 'Unknown' },
             { k: 'phone', label: 'Phone', render: (r) => (r.phone ? <a className="a-nw" href={'tel:+91' + r.phone}>+91 {r.phone}</a> : '') },
             { k: 'order_number', label: 'Order', render: (r) => (r.order_id ? <Link className="a-nw" href={'/admin/orders/' + r.order_id} prefetch={false}>{r.order_number}</Link> : '') },
-            { k: 'reasons', label: 'Reasons', render: (r) => <ul className="a-reasons">{r.reasons.map((x, i) => <li key={i}><small>{x.text}</small></li>)}</ul> },
-            { k: 'score', label: 'Score' },
+            { k: 'reasons', label: 'Reasons', render: (r) => <><ul className="a-reasons">{r.reasons.map((x, i) => <li key={i}><small>{x.text}</small></li>)}</ul>{r.codOff && <small>COD was not offered for the PIN ({r.codOff === 'admin_list' ? 'admin list' : r.codOff})</small>}</> },
             { k: 'stateText', label: 'Token', render: (r) => <>{r.stateText}{r.refundDue && <div><span className="a-badge a-bad">Token refund due</span></div>}</> },
             { k: 'total', label: 'Total', render: (r) => (r.total != null ? <span className="a-nw">{rupees(r.total)}</span> : '') },
             { k: 'outcomeText', label: 'Outcome', render: (r) => <span className="a-nw">{r.outcomeText}</span> },

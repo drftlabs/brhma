@@ -220,7 +220,7 @@ grant select, insert, update, delete on all tables in schema public to service_r
 grant usage, select on all sequences in schema public to service_role;
 revoke all on wa_messages, wa_optouts, order_edits from anon, authenticated;
 
--- Added by migrations 014 and 015 (a fresh install can run the migrations after this file; they are safe to repeat).
+-- Added by migrations 014, 015 and 017 (a fresh install can run the migrations after this file; they are safe to repeat).
 alter table orders add column if not exists customer_order_no int not null default 1;
 alter table orders add column if not exists repeat_order boolean not null default false;
 alter table orders add column if not exists rto_reason text;
@@ -238,3 +238,14 @@ create table if not exists checkout_risk (session_id text primary key, visitor_i
 alter table checkout_risk enable row level security;
 create table if not exists risk_flags (phone text primary key, flag text not null check (flag in ('trusted','always_token')), set_by text, created_at timestamptz not null default now());
 alter table risk_flags enable row level security;
+alter table orders add column if not exists risk_version smallint;
+alter table checkout_risk add column if not exists risk_version smallint;
+alter table orders add column if not exists cod_pin_available boolean;
+alter table orders add column if not exists cod_pin_source text;
+alter table checkout_risk add column if not exists cod_available boolean;
+alter table checkout_risk add column if not exists cod_source text;
+create table if not exists pin_cod_cache (pin text primary key, available boolean not null, source text, checked_at timestamptz not null default now());
+alter table pin_cod_cache enable row level security;
+alter table discounts add column if not exists safe_bundle boolean not null default false;
+create index if not exists site_events_session_idx on site_events (session_id, created_at) where session_id is not null;
+create index if not exists orders_phone_created_idx on orders (phone, created_at desc);

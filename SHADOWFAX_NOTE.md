@@ -11,7 +11,7 @@ Apply on top of `brhma-update-risk-checkout-6dec.zip`. No SQL.
 ## What it does
 - `lib/shadowfax.js`: `GET /v1/clients/serviceability/?service=...&pincodes=...` with `Authorization: Token ...`, 4 s timeout, 6 h cache per PIN, fails open (a Shadowfax outage never blocks a customer).
 - Staff check: while signed in to admin, open `/api/admin/shadowfax?pins=560034,110005`. It shows Shadowfax's answer and the setup in use (never the token).
-- The PIN lookup (`/api/address/pin`) and order creation use it only when `SHADOWFAX_ENFORCE=1`.
+- The PIN lookup (`/api/address/pin`), the risk quote and order creation now use it to decide **cash on delivery by PIN** whenever `SHADOWFAX_API_TOKEN` is set (answers are cached in the database for 24 hours; see `RISK_UPDATE_NOTE.md`). A PIN it does not list gets no COD. It blocks whole orders only when `SHADOWFAX_ENFORCE=1`.
 
 ## Not tested
 This workspace cannot reach Shadowfax, so no live call was made. Only the code and the parsing (from the documented `[{code, services}]` answer) are tested. Do the first check with the staff URL above before turning ENFORCE on.

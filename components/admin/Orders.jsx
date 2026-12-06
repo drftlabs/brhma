@@ -64,7 +64,7 @@ export default function Orders() {
             { k: 'items', label: 'Pieces' },
             { k: 'total', label: 'Total', render: (r) => rupees(r.total) },
             { k: 'payment', label: 'Payment', render: (r) => r.payment },
-            { k: 'risk', label: 'Risk', render: (r) => (r.risk ? <><Badge value={r.risk} /> <small>{r.riskScore}</small>{r.token === 'paid' && <div><small>Token paid</small></div>}{r.token === 'unpaid' && <div><small>Token not paid</small></div>}{r.refundDue && <div><span className="a-badge a-bad">token refund due</span></div>}</> : <small>Not checked</small>) },
+            { k: 'risk', label: 'Risk', render: (r) => (r.risk ? <><Badge value={r.risk} />{r.riskOld && <div><small>earlier rules</small></div>}{r.token === 'paid' && <div><small>Token paid</small></div>}{r.token === 'unpaid' && <div><small>Token required, not paid</small></div>}{r.token === 'none' && r.risk === 'risky' && <div><small>Token not needed</small></div>}{r.refundDue && <div><span className="a-badge a-bad">token refund due</span></div>}</> : <small>Not checked</small>) },
             { k: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
           ]} />
           <div className="a-pager">

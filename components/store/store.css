@@ -151,7 +151,7 @@
 .s-paybtn strong{font-size:clamp(19px,5.4vw,24px);font-weight:700;line-height:1.2}
 .s-paybtn:disabled{opacity:.55;cursor:default}
 .s-paybtn-online{min-height:92px;background:#1F5BFF;animation:s-glow 2.4s ease-in-out infinite}
-.s-paybtn-cod{background:#141416;animation:s-bounce 3.2s ease-in-out infinite}
+.s-paybtn-cod{min-height:92px;background:#141416;animation:s-bounce 3.2s ease-in-out infinite}
 .s-paybtn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);animation:s-shine 3s ease-in-out infinite;z-index:-1;pointer-events:none}
 .s-paybtn-cod::after{animation-delay:1.4s}
 .s-paybtn:active{transform:scale(.985)}
@@ -208,6 +208,9 @@
 .s-paycard{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px;border:1.5px solid var(--rule);border-radius:var(--radius-s);margin:0 0 10px;cursor:pointer;background:var(--card);min-height:76px;box-sizing:border-box}
 .s-paycard input{width:20px;height:20px;margin:2px 0 0;accent-color:#1F5BFF}
 .s-paycard.s-on{border-color:#1F5BFF;box-shadow:0 0 0 2px rgba(31,91,255,.14)}
+.s-paycard.s-off{opacity:.7;cursor:not-allowed;background:transparent}
+.s-paycard.s-off input{accent-color:#999}
+.s-paycard.s-off small{color:var(--sub);line-height:1.35}
 .s-paycard-main{display:flex;flex-direction:column;gap:3px;min-width:0}
 .s-paycard-main b{font-size:15px;font-weight:600}
 .s-paycard-main small,.s-paycard-amt small{font-size:12px;color:var(--sub)}
