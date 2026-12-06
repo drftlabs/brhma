@@ -11,6 +11,7 @@ import { successUrl } from '@/lib/email';
 import { currentUser } from '@/lib/supabase-server';
 import { checkAddress } from '@/lib/address-check';
 import { countPriorOrders, repeatInfo } from '@/lib/repeat-orders';
+import { checkServiceability, sfxConfig } from '@/lib/shadowfax';
 import { evaluateRisk, saveCheckoutRisk } from '@/lib/risk-load';
 import { addressKey, advanceMismatch } from '@/lib/order-risk';
 
@@ -40,6 +41,10 @@ export const POST = route(async (req) => {
     { ...c, method, phoneVerified: pureCod0 ? Boolean(commerce.cod_otp_required) : true, geo: { lat: geo.lat, lon: geo.lon, source: geo.addressSource, googlePin: geo.googlePin } },
     { blockedPins: commerce.blocked_pins, codOffPins: commerce.cod_off_pins, codOnPins: commerce.cod_on_pins },
   );
+  if (check.result !== 'block' && sfxConfig().enforce) {
+    const c2 = await checkServiceability([c.pincode]);
+    if (c2.results[c.pincode]?.serviceable === false) throw new CheckoutError('Please check the highlighted fields.', 422, { fields: { pincode: 'Sorry, we cannot deliver to this PIN code yet.' } });
+  }
   if (check.result === 'block') throw new CheckoutError('Please check the highlighted fields.', 422, { fields: check.blocks });
   if (check.result === 'flag' && method === 'cod' && commerce.prepaid_if_flagged) throw new CheckoutError('We could not fully check this address for cash on delivery. Please pay online, or check your address.', 422, { prepaidOnly: true });
   // Order risk, worked out again here: this answer decides, whatever the browser showed.

@@ -1,6 +1,7 @@
 import { route, json } from '@/lib/http';
 import { isPin } from '@/lib/validate';
 import { lookupPin } from '@/lib/pin-lookup';
+import { checkServiceability, sfxConfig } from '@/lib/shadowfax';
 import { guard, deliveryLists, pinFlags } from '@/lib/address-api';
 
 export const dynamic = 'force-dynamic';
@@ -12,5 +13,9 @@ export const GET = route(async (req) => {
   await guard(req, 'pin', 240, 600);
   const e = lookupPin(pin);
   if (!e) return json({ ok: false, unknown: true });
-  return json({ ok: true, city: e.city, state: e.state, areas: e.areas, ...pinFlags(pin, await deliveryLists()) });
+  const flags = pinFlags(pin, await deliveryLists());
+  // Shadowfax is asked only when it is set up. By default its answer is recorded for staff and does not stop anyone; SHADOWFAX_ENFORCE=1 makes it decide.
+  const courier = await checkServiceability([pin]).then((r) => r.results[pin]?.serviceable ?? null).catch(() => null);
+  if (courier === false && sfxConfig().enforce) flags.serviceable = false;
+  return json({ ok: true, city: e.city, state: e.state, areas: e.areas, ...flags });
 });
