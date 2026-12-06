@@ -131,7 +131,7 @@ move(r, K, G) {
   const h = r.clientHeight || 1;
   // Three scrolls of five elements: hoodies (state i), t-shirts (state ti) and cargos (state dj).
   r.querySelectorAll('[data-pin="five"]').forEach((pin) => {
-    const len = this.props.D.filter((x) => x.kind === pin.dataset.kind).length;
+    const len = this.props.D.filter((x) => x.kind === pin.dataset.kind && x.batch !== 'oversized').length;
     const at = Math.max(0, Math.min(len - 1, Math.round((r.scrollTop - pin.offsetTop) / h)));
     const key = { hoodie: 'i', tee: 'ti', jogger: 'dj' }[pin.dataset.kind];
     if (at !== this.state[key]) this.setState({ [key]: at });
@@ -147,7 +147,7 @@ const first = D[0];
 // One pinned scroll per line (hoodies, t-shirts, cargos), each walking through its five elements.
 const LINE = { hoodie: ['hoodie', ' hoodie', 'i'], tee: ['tee', ' tee', 'ti'], jogger: ['cargo', ' cargo joggers', 'dj'] };
 const five = (kind) => {
-  const list = D.filter((x) => x.kind === kind);
+  const list = D.filter((x) => x.kind === kind && x.batch !== 'oversized'); // the pinned scroll walks the five elements once; the rows below list every piece
   const i = Math.min(this.state[LINE[kind][2]], list.length - 1); const d = list[i];
   return {
     kind, list, i, fiveH: list.length * 100 + 'vh', price: d.priceText, stageStyle: 'background:' + d.tint + ';transition:background .7s ease',
@@ -158,7 +158,7 @@ const five = (kind) => {
       jump: (e) => this.go(e, '[data-pin="five"][data-kind="' + kind + '"]', n) })),
   };
 };
-const rail = (kind) => D.filter((x) => x.kind === kind).map((x) => ({ href: '/products/' + x.k, tint: x.tint, img: x.img, alt: x.full + ' worn by a model', n: x.short, price: x.priceText, sub: x.el + '. ' + x.line }));
+const rail = (kind) => D.filter((x) => x.kind === kind).map((x) => ({ href: '/products/' + x.k, tint: x.tint, img: x.img, alt: x.full + ' worn by a model', n: x.short + (x.batch === 'oversized' ? ' Oversized' : ''), price: x.priceText, sub: x.el + '. ' + x.line }));
 const firstOf = (kind) => D.find((x) => x.kind === kind) || first;
 const COLL = { hoodie: '/collections/hoodies', tee: '/collections/t-shirts', jogger: '/collections/cargos' };
 const tile = (kind) => { const x = firstOf(kind); const low = Math.min(...D.filter((y) => y.kind === kind).map((y) => y.price)); return { href: COLL[kind], tint: x.tint, price: 'From ' + (D.find((y) => y.kind === kind && y.price === low) || x).priceText }; };

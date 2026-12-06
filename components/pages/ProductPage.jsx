@@ -164,14 +164,19 @@ const d = D.find((x) => x.k === key) || D[0];
 const { size, guide, dj, wish, pin, pinMsg } = this.state;
 // A tee's hero walks the back print (whole, top, lower), then turns to the front (whole, close). The fourth number is how much of the front photo shows.
 const TEE_HERO = [[0.5, 0.5, 1, 0], [0.5, 0.27, 2.3, 0], [0.5, 0.6, 2.2, 0], [0.5, 0.5, 1, 1], [0.5, 0.37, 1.7, 1]];
-const K = { hero: d.kind === 'tee' ? TEE_HERO : d.kind === 'hoodie' ? [[0.5, 0.5, 1], [0.58, 0.26, 2.4], [0.5, 0.54, 1.9], [0.78, 0.4, 2], [0.5, 0.5, 1]] : [[0.5, 0.5, 1], [0.54, 0.19, 2.5], [0.37, 0.58, 1.9], [0.63, 0.58, 1.9], [0.5, 0.5, 1]], deep: d.own.map((o) => [o[1], o[2], o[3]]) };
+// The oversized tee has a plain back, so its hero stays on the front photo: whole, the chest print, the pocket, the sleeve, whole.
+const OVER_HERO = [[0.5, 0.5, 1, 1], [0.5, 0.45, 1.65, 1], [0.65, 0.22, 3.2, 1], [0.2, 0.35, 3.2, 1], [0.5, 0.5, 1, 1]];
+const over = d.kind === 'tee' && d.batch === 'oversized';
+const K = { hero: over ? OVER_HERO : d.kind === 'tee' ? TEE_HERO : d.kind === 'hoodie' ? [[0.5, 0.5, 1], [0.58, 0.26, 2.4], [0.5, 0.54, 1.9], [0.78, 0.4, 2], [0.5, 0.5, 1]] : [[0.5, 0.5, 1], [0.54, 0.19, 2.5], [0.37, 0.58, 1.9], [0.63, 0.58, 1.9], [0.5, 0.5, 1]], deep: d.own.map((o) => [o[1], o[2], o[3]]) };
 const G = { hero: d.grid, deep: d.grid };
 const o = d.own[Math.min(dj, d.own.length - 1)] || ['', 0.5, 0.5, 1, ''];
 const stockOf = (v) => Number((d.sizes || {})[v]) || 0;
 // Five or six real angles. The front view and the close-ups already shown above are left out. A tee has only its two studio photos so far, so both are shown, front first.
 const isTee = d.kind === 'tee';
-const front = isTee ? d.d.find((x) => /-front(\.\w+)?$/.test(x)) || d.d[0] || null : null;
-const slides = (isTee
+const front = isTee && !over ? d.d.find((x) => /-front(\.\w+)?$/.test(x)) || d.d[0] || null : null;
+const slides = (over
+  ? [{ src: d.img, what: 'front view', focus: focusOf(d.img) }, ...d.d.map((x, n) => ({ src: x, what: (d.alt || [])[n] || 'photo ' + (n + 1), focus: focusOf(x) }))]
+  : isTee
   ? [front && { src: front, what: 'front view', focus: focusOf(front) }, { src: d.img, what: 'back view', focus: focusOf(d.img) }, ...d.d.map((x, n) => ({ x, n })).filter(({ x }) => x !== front).map(({ x, n }) => ({ src: x, what: (d.alt || [])[n] || 'photo ' + (n + 1), focus: focusOf(x) }))].filter(Boolean)
   : d.d.map((x, n) => ({ src: x, what: (d.alt || [])[n] || 'photo ' + (n + 1), focus: focusOf(x) })).filter((x) => !/-front(\.\w+)?$/.test(x.src))).slice(0, 6);
 const chip = (on) => 'height:42px;border-radius:99px;font-size:13px;font-weight:400;border:1px solid ' + (on ? '#141416;background:#141416;color:#F2EFE8' : '#CFCBC2;background:transparent;color:#141416');
@@ -183,24 +188,25 @@ const liked = wish[d.k] ?? (this.props.wished || []).includes(d.k);
 const act = this.props.actions; const price = d.priceText;
 // The element combo is always a cargo jogger plus its hoodie or its tee. A cargo page shows both combos, tee first.
 const jogger = d.kind === 'jogger' ? d : D.find((x) => x.k === d.pairK && x.kind === 'jogger');
-const mates = d.kind === 'jogger' ? ['tee', 'hoodie'].map((kd) => D.find((x) => x.kind === kd && x.pairK === d.k)).filter(Boolean) : jogger ? [d] : [];
+const mates = d.kind === 'jogger' ? ['tee', 'hoodie'].flatMap((kd) => D.filter((x) => x.kind === kd && x.pairK === d.k).sort((a, b) => (a.batch === 'oversized') - (b.batch === 'oversized'))) : jogger ? [d] : [];
 const NOUN = { hoodie: ['hoodie', 'Hoodie size'], tee: ['tee', 'Tee size'], jogger: ['cargo joggers', 'Cargo joggers size'] };
 const comboChips = (p, key, id) => sortedSizes(p.sizes).map((v) => { const cur = this.state.sz[key]; const out = (Number(p.sizes[v]) || 0) < 1; return { v, off: out, on: cur === v, pick: () => this.setState((st) => ({ sz: { ...st.sz, [key]: v }, cn: { ...st.cn, [id]: '' } })), style: chip(cur === v) + (out ? ';opacity:.35;text-decoration:line-through' : '') }; });
-const piece = (p, key, id) => ({ n: p.short + ' ' + NOUN[p.kind][0], img: p.img, tint: p.tint, href: '/products/' + p.k, price: p.priceText, chips: comboChips(p, key, id), what: NOUN[p.kind][1] });
+const nounOf = (p) => (p.kind === 'tee' && p.batch === 'oversized' ? 'oversized tee' : NOUN[p.kind][0]);
+const piece = (p, key, id) => ({ n: p.short + ' ' + nounOf(p), img: p.img, tint: p.tint, href: '/products/' + p.k, price: p.priceText, chips: comboChips(p, key, id), what: NOUN[p.kind][1] });
 const combos = jogger ? mates.map((m) => {
-  const id = m.kind; const ok = id + '-o'; const jk = id + '-j';
+  const id = m.k; const ok = id + '-o'; const jk = id + '-j'; const word = nounOf(m);
   const sum = m.price + jogger.price; const off = bundleOff(m.price, jogger.price);
   const go = (buy) => {
     const os = this.state.sz[ok]; const js = this.state.sz[jk];
     const say = (text) => this.setState((st) => ({ cn: { ...st.cn, [id]: text } }));
-    if (!os || !js) return say(!os && !js ? `Choose both sizes: the ${id === 'tee' ? 'tee' : 'hoodie'} and the cargo joggers.` : !os ? `Choose the ${id === 'tee' ? 'tee' : 'hoodie'} size.` : 'Choose the cargo joggers size.');
+    if (!os || !js) return say(!os && !js ? `Choose both sizes: the ${word} and the cargo joggers.` : !os ? `Choose the ${word} size.` : 'Choose the cargo joggers size.');
     if (buy) act.buyBundle(m, os, jogger, js); else act.addBundle(m, os, jogger, js);
   };
-  return { id, name: m.short, word: id === 'tee' ? 'tee' : 'hoodie', pair: ' ' + (id === 'tee' ? 'tee' : 'hoodie') + ' and cargo joggers together. ', other: piece(m, ok, id), jog: piece(jogger, jk, id), sum: rupees(sum), off: rupees(off), total: rupees(sum - off), pct: BUNDLE_PERCENT, note: this.state.cn[id] || '', add: () => go(false), buy: () => go(true) };
+  return { id, name: m.short, word, pair: ' ' + word + ' and cargo joggers together. ', other: piece(m, ok, id), jog: piece(jogger, jk, id), sum: rupees(sum), off: rupees(off), total: rupees(sum - off), pct: BUNDLE_PERCENT, note: this.state.cn[id] || '', add: () => go(false), buy: () => go(true) };
 }) : [];
 return {
 ...this.menuVals(),
-k: d.k, isHoodie: d.kind === 'hoodie', isTee, heroFront: front, full: d.full, short: d.short,
+k: d.k, isHoodie: d.kind === 'hoodie', isTee, oversized: over, heroFront: front, full: d.full, short: d.short,
 markSize: 'min(' + Math.min(26, 124 / d.short.length).toFixed(1) + 'vw,' + Math.round(Math.min(300, 1500 / d.short.length)) + 'px)',
 combos,
 slides: slides, edition: d.edition, pocket: d.pocket,
@@ -271,7 +277,7 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
                 <div className={"mover"}>
                   <div className={"shot"}>
                     <div className={"frame"}>
-                      <img data-lum={"1"} src={v.img} alt={`${v.full}, back view`} style={v.heroFront ? css("opacity:calc(1 - var(--fm,0))") : undefined} />
+                      <img data-lum={"1"} src={v.img} alt={`${v.full}, ${v.heroFront || !v.isTee ? 'back' : 'front'} view`} style={v.heroFront ? css("opacity:calc(1 - var(--fm,0))") : undefined} />
                       {v.heroFront ? <img data-lum={"1"} src={v.heroFront} alt={`${v.full}, front view`} style={css("opacity:var(--fm,0)")} /> : null}
                     </div>
                   </div>
@@ -795,7 +801,7 @@ componentWillUnmount() { this.detach?.(); (this.timers || []).forEach(clearTimeo
               </p>
               {v.isHoodie || v.isTee ? (
                 <p style={{"margin": "0", "fontSize": "14px", "lineHeight": "1.8"}}>
-                  {v.isTee ? "This tee is cut boxy, with dropped shoulders, short wide sleeves and the hem at the hip. Choose your usual size for the intended roomy fit, or one size down for a closer one. A full chest and length chart is added once the sample is measured." : "This hoodie is cut boxy, with a dropped shoulder, a wide sleeve and the hem at the hip. Choose your usual size for the intended roomy fit, or one size down for a closer one. A full chest and length chart is added once the sample is measured."}
+                  {v.isTee ? (v.oversized ? "This tee is cut oversized and boxy, with dropped shoulders, wide short sleeves and the hem below the hip. Choose your usual size for the intended oversized fit, or one size down for a closer one. A full chest and length chart is added once the sample is measured." : "This tee is cut boxy, with dropped shoulders, short wide sleeves and the hem at the hip. Choose your usual size for the intended roomy fit, or one size down for a closer one. A full chest and length chart is added once the sample is measured.") : "This hoodie is cut boxy, with a dropped shoulder, a wide sleeve and the hem at the hip. Choose your usual size for the intended roomy fit, or one size down for a closer one. A full chest and length chart is added once the sample is measured."}
                 </p>
               ) : (
               <table style={{"width": "100%", "borderCollapse": "collapse", "fontSize": "13px", "lineHeight": "1.7"}}>

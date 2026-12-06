@@ -4,7 +4,7 @@ import NoZoom from '@/components/store/NoZoom';
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: { default: 'BRHMA · One origin. Infinite energy.', template: '%s · BRHMA' },
-  description: 'BRHMA Drop 01: Elements. Five hoodies, five heavyweight tees and five cargo joggers, one for each element. One you.',
+  description: 'BRHMA Drop 01: Elements. Five hoodies, ten tees (heavyweight and oversized) and five cargo joggers, one for each element. One you.',
 };
 export const viewport = { width: 'device-width', initialScale: 1, minimumScale: 1, maximumScale: 1, userScalable: false, viewportFit: 'cover', themeColor: '#141416' };
 

@@ -2,10 +2,10 @@ import { notFound } from 'next/navigation';
 import PageShell from '@/components/store/PageShell';
 import { getHomeData } from '@/lib/catalogue';
 
-// One short page per line: all five elements, each card is one big link to the product.
+// One short page per line: every element, each card is one big link to the product.
 const LINES = {
   hoodies: { kind: 'hoodie', title: 'Hoodies', text: 'Five pocket hoodies, one for each element.' },
-  't-shirts': { kind: 'tee', title: 'T-shirts', text: 'Five heavyweight puff-print tees, one for each element.' },
+  't-shirts': { kind: 'tee', title: 'T-shirts', text: 'Ten tees, two for each element: five heavyweight puff-print tees and five oversized tees with a flat print and a colour pocket.' },
   cargos: { kind: 'jogger', title: 'Cargos', text: 'Five cargo joggers, one for each element.' },
 };
 const ALIAS = { tees: 't-shirts', hoodie: 'hoodies', 'cargo-joggers': 'cargos', joggers: 'cargos' };
@@ -21,7 +21,8 @@ export default async function Collection({ params }) {
   const l = LINES[ALIAS[line] || line];
   if (!l) notFound();
   const { products } = await getHomeData();
-  const list = products.filter((p) => p.kind === l.kind);
+  // Heavyweight tees first, then the oversized ones, each in element order.
+  const list = products.filter((p) => p.kind === l.kind).sort((a, b) => (a.batch === 'oversized') - (b.batch === 'oversized'));
   if (!list.length) notFound();
   return (
     <PageShell title={l.title} wide nav>

@@ -13,7 +13,7 @@ export const revalidate = 60;
 
 export default async function StoreLayout({ children }) {
   const [settings, products, policies] = await Promise.all([getPublicSettings(), getProducts(), getPolicies()]);
-  const menu = products.map((p) => ({ slug: p.k, name: p.n, short: p.short, kind: p.kind, element: p.el }));
+  const menu = products.map((p) => ({ slug: p.k, name: p.n, short: p.kind === 'tee' ? p.short + (p.batch === 'oversized' ? ' Oversized' : ' Heavyweight') : p.short, kind: p.kind, element: p.el }));
   return (
     <StoreProvider settings={settings} menu={menu} policies={policies} googleOn={Boolean(process.env.GOOGLE_MAPS_API_KEY)}>
       <Analytics />

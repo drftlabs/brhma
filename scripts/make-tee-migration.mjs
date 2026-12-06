@@ -11,7 +11,7 @@ let sql = `-- Drop 01 heavyweight tees (puff print) and the T-shirts collection.
 -- The combo rules live in the website code, so no other database change is needed.
 insert into collections (name, slug, description, sort_order) values ('T-shirts', 't-shirts', 'Five heavyweight puff-print tees. One for each element.', 4) on conflict (slug) do nothing;
 `;
-for (const p of products.filter((x) => x.content.line === 'tee')) {
+for (const p of products.filter((x) => x.content.line === 'tee' && x.content.batch !== 'oversized')) {
   sql += `insert into products (name, slug, sku, price, sort_order, description, details, images, extra_images, sizes, colors, tags, content, collection_id, collection_ids, featured)
 values (${q(p.name)}, ${q(p.slug)}, ${q(p.sku)}, ${p.price}, ${p.sort_order}, ${q(p.description)}, ${arr(p.details)}, ${arr(p.images)}, ${arr(p.extra_images)}, ${j(p.sizes)}, ${arr(p.colors)}, ${arr(p.tags)}, ${j(p.content)}, ${colId('drop-01')}, array[${colId('drop-01')}, ${colId('t-shirts')}], true)
 on conflict (slug) do nothing;\n`;

@@ -17,7 +17,7 @@ const S = { shipping_fee: 99, free_shipping_min: 2999, cod_enabled: true, cod_fe
 const line = (p, size, bundle = '', qty = 1) => ({ productId: p.id, size, qty, ...(bundle ? { bundle } : {}) });
 
 test('catalogue: five hoodies, each paired with its jogger', () => {
-  assert.equal(rows.length, 15);
+  assert.equal(rows.length, 20);
   for (const h of rows.filter((r) => lineOf(r) === 'hoodie')) {
     assert.equal(h.price, 3499); assert.deepEqual(Object.keys(h.sizes), ['S', 'M', 'L', 'XL', 'XXL']);
     const j = by(pairSlugOf(h)); assert.ok(j, h.slug + ' has a jogger'); assert.equal(lineOf(j), 'jogger'); assert.equal(pairSlugOf(j), h.slug);
@@ -31,7 +31,7 @@ test('catalogue: five hoodies, each paired with its jogger', () => {
 });
 
 test('catalogue: five heavyweight tees at 2,100, back photo first, each paired with its jogger', () => {
-  const tees = rows.filter((r) => lineOf(r) === 'tee');
+  const tees = rows.filter((r) => lineOf(r) === 'tee' && r.content.batch !== 'oversized');
   assert.equal(tees.length, 5);
   for (const t of tees) {
     assert.equal(t.price, 2100); assert.deepEqual(Object.keys(t.sizes), ['S', 'M', 'L', 'XL', 'XXL']);
@@ -43,6 +43,30 @@ test('catalogue: five heavyweight tees at 2,100, back photo first, each paired w
     for (const im of [...sp.images, ...sp.extra_images]) assert.ok(fs.existsSync(new URL('../public' + im, import.meta.url)), im);
   }
   assert.equal(lineOf({ slug: 'x-tee' }), 'tee'); assert.equal(pairSlugOf({ slug: 'x-tee' }), 'x');
+});
+
+test('catalogue: five oversized tees, front photo first, each paired with its jogger like the heavyweight tee', () => {
+  const tees = rows.filter((r) => r.slug.endsWith('-street-tee'));
+  assert.equal(tees.length, 5);
+  for (const t of tees) {
+    assert.equal(lineOf(t), 'tee'); assert.equal(t.content.batch, 'oversized'); assert.equal(t.price, 2100);
+    assert.deepEqual(Object.keys(t.sizes), ['S', 'M', 'L', 'XL', 'XXL']); assert.ok(Object.values(seed.find((x) => x.slug === t.slug).sizes).every((n) => n === 0));
+    assert.match(seed.find((x) => x.slug === t.slug).sku, /^BR-D01-ST-[A-Z]{3}$/); assert.match(t.name, /Oversized Tee$/);
+    const j = by(pairSlugOf(t)); assert.ok(j && lineOf(j) === 'jogger', t.slug + ' has a jogger'); assert.equal(pairSlugOf({ slug: t.slug }), t.slug.replace('-street-tee', ''));
+    assert.ok(isComboPair(t, j) && isComboPair(j, t));
+    const sp = seed.find((x) => x.slug === t.slug);
+    assert.match(sp.images[0], /-street-tee-front\.jpg$/); assert.equal(sp.extra_images.length, 2);
+    assert.equal(t.content.piece.length, 2); assert.equal(t.content.zooms.length, 3); assert.equal(sp.description.split(/\n\n/).length, 2);
+    assert.ok(sp.details.every((d) => d.includes(': ')));
+    for (const im of [...sp.images, ...sp.extra_images]) assert.ok(fs.existsSync(new URL('../public' + im, import.meta.url)), im);
+  }
+  for (const el of ['orbit', 'slipstream', 'ember', 'tide', 'terrain']) assert.equal(rows.filter((r) => lineOf(r) === 'tee' && pairSlugOf(r) === el).length, 2, el + ' has two tees');
+});
+
+test('combo: an oversized tee and its jogger get 20% off the pair', () => {
+  const t = by('orbit-street-tee'); const lines = buildLines([line(t, 'M', 'bunX'), line(orbitJ, '32', 'bunX')], rows);
+  assert.equal(bundleDiscount(lines), Math.round((t.price + orbitJ.price) * 0.2));
+  assert.equal(bundleDiscount(buildLines([line(t, 'M', 'bunY'), line(by('tide'), '32', 'bunY')], rows)), 0, 'a different element is no combo');
 });
 
 test('combo: a tee and its jogger get 20% off the pair, in either order', () => {
