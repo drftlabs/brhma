@@ -98,3 +98,22 @@ Both lines are already in the built-in policies from the earlier version. **If y
 - **Rule 4 (GPS far from PIN) stays, as an optional rule:** it only runs when the customer pressed "Use current location" and then changed the PIN. Typed and Google-suggested addresses are never checked by it. Because the PIN is no longer locked after a location fill, this rule can now actually fire.
 - The other rules are unchanged: 2+ units that are not a bundle, checkout reached in under 45 seconds, last order (same phone or email) not delivered, same IP under a different phone or email. Each makes the checkout Risky and asks for the Rs 99 token on COD.
 - Not tested: real GPS on real phones, the live Google key. Tested in headless Chromium at 360, 390 and 1280 px with sample data.
+
+---
+# Follow-up 2 (7 Dec 2026, noon): two-button address, typed-address rule, 30 seconds
+**Apply on top of `brhma-update-checkout-address-7dec.zip`** (which sits on `brhma-update-risk-rules-7dec.zip`). **SQL to run:** `supabase/migrations/018_risk_30_seconds.sql` (changes a saved 45 to 30; any other value you set is kept; or just change the number in Admin > Settings > Order risk).
+**Checkout address**
+- After name, email and phone: two buttons, **Use current location** and **Or add address**. The small button next to the house number is gone.
+- *Use current location*: the phone's GPS is read with high accuracy and the app waits up to 9 seconds for a fix within 40 metres (it takes the best fix it got). Area, PIN, city and state are filled; House / flat no. and Landmark stay empty. Area (with Google suggestions or typed) and PIN stay editable; a link "Add address instead" is shown.
+- *Add address*: House / flat no., Landmark, Area (Google suggestions), PIN code. Picking a Google suggestion fills area and PIN; the PIN fills city and state, which the customer never sees (admin only).
+- Field order in both: House, Landmark, Area, PIN.
+**Rules now (Risky if any one fires; Risky COD needs the Rs 99 advance online and the rest on delivery)**
+1. Last order (same phone or email) not delivered. 2. Same IP used by a different phone or email. 3. Checkout reached in **under 30 seconds** (was 45). 4. GPS far: only for customers who used the location button and then changed the PIN to one more than 20 km from the GPS point. 5. **Typed address (new):** the area was typed by the customer instead of chosen from Google suggestions, or the customer changed the PIN after a Google pick. 6. Two or more units outside a bundle.
+- Editing the area of a Google pick counts as typed. Editing the area after a location fill keeps it as a location fill (judged by rule 4 only). Choosing a Google suggestion after a location fill makes it a Google address.
+- Rule 5 has its own switch in Settings ("Rule 5: typed address ..."). **If Google address search is off (no `GOOGLE_MAPS_API_KEY`) or is down, every address is typed, so every checkout becomes Risky** while the switch is on. Switch it off in that case.
+- Returning customers whose saved details are pre-filled have not picked from Google, so they are treated as typed.
+**Not tested:** real GPS accuracy on real phones, the live Google key, and the live database. The browser flow was run in headless Chromium with sample answers at 390 and 1280 px.
+**Known gap:** the browser tells the server whether the address came from Google or GPS; a person who edits the request by hand could claim Google. Fine for catching honest typed addresses, not for stopping a determined fraudster.
+
+## Follow-up 3 (7 Dec 2026, 12:40): Google not working is not the customer's fault
+Rule 5 (typed address) is **skipped** when Google could not help: the server has no `GOOGLE_MAPS_API_KEY`, or in the customer's browser the suggestions, the place lookup or the location lookup failed (including location permission refused or no GPS fix). The customer then types freely and the checkout is not Risky for that reason; the admin reason list shows "not judged". All other rules still apply. If Google works again later in the same checkout (a pick or a location fill succeeds), the rule applies again. No SQL.

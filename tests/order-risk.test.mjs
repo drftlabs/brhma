@@ -60,12 +60,13 @@ test('rule 2: the window, cancelled orders, a missing IP, and the delivered-cust
   assert.equal(run({}, { orders: [order('processing')], ipOrders: [ip()] }).reasons.length, 2, 'both rules fire for a customer with an open order');
 });
 
-test('rule 3: 44 seconds after landing is Risky, 46 is not, exactly 45 is not', () => {
+test('rule 3: 29 seconds after landing is Risky, 31 is not, exactly 30 is not', () => {
   const at = (sec) => ({ landedAtMs: NOON - 60e3, openedAtMs: NOON - 60e3 + sec * 1000 });
-  const r = run(at(44)); assert.equal(r.verdict, 'risky'); assert.deepEqual(codes(r), ['fast']); assert.equal(r.reasons[0].text, 'Reached checkout 44 seconds after landing.');
-  assert.equal(run(at(46)).verdict, 'normal'); assert.equal(run(at(45)).verdict, 'normal');
-  assert.equal(run(at(31)).reasons[0].text, 'Reached checkout 31 seconds after landing.');
-  assert.equal(run(at(44), {}, { risk_checkout_seconds: 40 }).verdict, 'normal', 'the number is a setting');
+  const r = run(at(29)); assert.equal(r.verdict, 'risky'); assert.deepEqual(codes(r), ['fast']); assert.equal(r.reasons[0].text, 'Reached checkout 29 seconds after landing.');
+  assert.equal(run(at(31)).verdict, 'normal'); assert.equal(run(at(30)).verdict, 'normal');
+  assert.equal(run(at(12)).reasons[0].text, 'Reached checkout 12 seconds after landing.');
+  assert.equal(run(at(29), {}, { risk_checkout_seconds: 20 }).verdict, 'normal', 'the number is a setting');
+  assert.equal(run(at(44), {}, { risk_checkout_seconds: 45 }).verdict, 'risky', 'the old 45 can still be set');
   const t = run({ landedAtMs: null, openedAtMs: NOON }); assert.equal(t.verdict, 'normal'); assert.ok(t.unavailable.some((u) => u.code === 'fast'), 'skipped, and said so');
   assert.equal(run({ landedAtMs: NOON, openedAtMs: NOON - 5e3 }).verdict, 'normal', 'a clock that runs backwards is not a rule');
   const direct = run({ ...at(5), landedOnCheckout: true }); assert.equal(direct.verdict, 'normal'); assert.ok(direct.unavailable.some((u) => u.code === 'fast'));
@@ -77,7 +78,7 @@ test('rule 4: GPS 19.9 km from the PIN is fine, 20.1 km is Risky, and without GP
   const gpsAt = (km, source = 'gps') => ({ geo: { lat: 12.9716 + km / 111.195, lon: 77.5946, source }, pin });
   assert.equal(run(gpsAt(19.9)).verdict, 'normal'); assert.equal(run(gpsAt(20.1)).verdict, 'risky');
   const r = run(gpsAt(43)); assert.deepEqual(codes(r), ['gps_far']); assert.equal(r.reasons[0].text, 'GPS location 43 km from PIN 560001.');
-  assert.equal(run(gpsAt(300, 'typed')).verdict, 'normal', 'typed address: no GPS');
+  assert.equal(run(gpsAt(300, 'typed'), {}, { risk_typed_address: false }).verdict, 'normal', 'typed address: no GPS rule');
   assert.equal(run(gpsAt(300, 'google')).verdict, 'normal', 'a Google suggestion is not GPS');
   assert.equal(run({ geo: { lat: null, lon: null, source: 'gps' }, pin }).verdict, 'normal');
   assert.equal(run(gpsAt(25), {}, { risk_gps_km: 30 }).verdict, 'normal', 'the distance is a setting');
@@ -101,7 +102,7 @@ test('rule 5: two or more units outside a bundle is Risky; bundles and safe code
 });
 
 test('the rules combine: every rule that fires is listed, and one is enough for Risky', () => {
-  const r = run({ lines: [{ productId: 'a', qty: 2 }], landedAtMs: NOON - 60e3, openedAtMs: NOON - 60e3 + 31e3, geo: { lat: 13.3, lon: 77.59, source: 'gps' }, pin: { pin: '560001', lat: 12.9716, lon: 77.5946, reach: 0 } },
+  const r = run({ lines: [{ productId: 'a', qty: 2 }], landedAtMs: NOON - 60e3, openedAtMs: NOON - 60e3 + 20e3, geo: { lat: 13.3, lon: 77.59, source: 'gps' }, pin: { pin: '560001', lat: 12.9716, lon: 77.5946, reach: 0 } },
     { orders: [order('processing')], ipOrders: [{ order_number: 'BR1050', created_at: daysAgo(2), status: 'delivered', phone: '9000000001', email: 'z@z.in' }] });
   assert.deepEqual(codes(r), ['last_order', 'ip_reuse', 'fast', 'gps_far', 'units']); assert.equal(r.verdict, 'risky');
 });
@@ -224,7 +225,7 @@ test('settings: risk values validate, and the earlier points settings are droppe
   const saved = cleanSettings('commerce', { risk_checkout_seconds: '30' }, cur);
   assert.equal(saved.risk_checkout_seconds, 30);
   for (const gone of ['risk_threshold', 'risk_pts_junk', 'risk_far_km']) assert.ok(!(gone in saved), gone + ' is gone');
-  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 45); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'on');
+  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 30); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'on');
 });
 test('RTO and refused: staff actions need a reason and a shipped order', () => {
   const shipped = { status: 'shipped', stage_times: {} };
@@ -252,4 +253,25 @@ test('token state and the Risky checkouts report', () => {
     { risk_verdict: 'normal', status: 'delivered', payment_method: 'cod', token_required: false, amount_paid: 0 },
   ]);
   assert.equal(rep.risky.orders, 3); assert.equal(rep.risky.tokenPaidPct, 66.7); assert.equal(rep.risky.prepaidPct, 33.3); assert.equal(rep.risky.rtoPct, 33.3); assert.equal(rep.normal.deliveredPct, 100);
+});
+
+test('rule 5: an area typed by the customer is Risky; a Google pick is safe unless the PIN is changed afterwards', () => {
+  const pin = { pin: '560001', lat: 12.9716, lon: 77.5946, reach: 0 };
+  const typed = run({ geo: { lat: null, lon: null, source: 'typed', googlePin: '' }, pin });
+  assert.equal(typed.verdict, 'risky'); assert.deepEqual(codes(typed), ['typed_address']);
+  assert.equal(run({ geo: { lat: 12.97, lon: 77.59, source: 'google', googlePin: '560001' }, pin }).verdict, 'normal', 'Google fills area and PIN: safe');
+  const changed = run({ geo: { lat: 12.97, lon: 77.59, source: 'google', googlePin: '560002' }, pin });
+  assert.deepEqual(codes(changed), ['typed_address']); assert.match(changed.reasons[0].text, /560002.*560001/);
+  assert.equal(run({ geo: { lat: 12.9716, lon: 77.5946, source: 'gps', googlePin: '560001' }, pin }).verdict, 'normal', 'a location fill is judged by the distance rule only');
+  assert.equal(run({ hasAddress: false, geo: { lat: null, lon: null, source: 'typed' } }).verdict, 'normal', 'abandoned checkouts have no address yet');
+  assert.equal(run({ geo: { lat: null, lon: null, source: 'typed' }, pin }, {}, { risk_typed_address: false }).verdict, 'normal', 'the rule can be switched off');
+});
+
+test('rule 5 is skipped when Google address search or the location lookup was not available', () => {
+  const pin = { pin: '560001', lat: 12.9716, lon: 77.5946, reach: 0 };
+  const typed = { geo: { lat: null, lon: null, source: 'typed', googlePin: '' }, pin };
+  assert.equal(run(typed).verdict, 'risky');
+  const r = run({ ...typed, googleUnavailable: true });
+  assert.equal(r.verdict, 'normal'); assert.ok(r.unavailable.some((u) => u.code === 'typed_address'), 'said so in the admin');
+  assert.equal(run({ ...typed, googleUnavailable: true, lines: [{ productId: 'a', qty: 2 }] }).verdict, 'risky', 'the other rules still apply');
 });

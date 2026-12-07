@@ -15,6 +15,7 @@ import { checkServiceability, sfxConfig } from '@/lib/shadowfax';
 import { evaluateRisk, saveCheckoutRisk } from '@/lib/risk-load';
 import { paymentBlock } from '@/lib/order-risk';
 import { codFor } from '@/lib/cod-load';
+import { googleOn } from '@/lib/google-address';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export const POST = route(async (req) => {
   if (check.result === 'flag' && method === 'cod' && commerce.prepaid_if_flagged) throw new CheckoutError('We could not fully check this address for cash on delivery. Please pay online, or check your address.', 422, { prepaidOnly: true });
   // Cash on delivery by PIN, and order risk, worked out again here: this answer decides, whatever the browser showed.
   const cod = await codFor(c.pincode, commerce);
-  const risk = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, ip: clientIp(req), sessionId: String(body.sessionId || ''), cod, safeCode: Boolean(discount?.safe_bundle) });
+  const risk = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, ip: clientIp(req), sessionId: String(body.sessionId || ''), cod, safeCode: Boolean(discount?.safe_bundle), googleUnavailable: !googleOn() || Boolean(geo.googleDown) });
   if (method === 'cod' && risk.token > 0) t = computeTotals({ lines, discount, method, settings: commerce, tokenAmount: risk.token });
   // COD for a PIN where it is not available is refused. So is COD for a Risky checkout unless the advance is part of the order,
   // and a browser that expected a different amount to pay now (for example one that never showed the advance) gets the right figures back.

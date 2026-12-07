@@ -51,6 +51,7 @@ export default function CheckoutForm() {
   const [busy, setBusy] = useState(false);
   const [otp, setOtp] = useState(false);
   const [geo, setGeo] = useState(NO_GEO);
+  const [gDown, setGDown] = useState(false);   // Google address search or the location lookup failed in this browser
   const [pinInfo, setPinInfo] = useState(null);
   const [reload, setReload] = useState(0);
   // The advance for cash on delivery. The server decides it; this only shows it. Never any words about why.
@@ -97,10 +98,10 @@ export default function CheckoutForm() {
   useEffect(() => { track('checkout'); }, []);
   const patch = useCallback((o) => setForm((f) => ({ ...f, ...o })), []);
   const clearError = useCallback((k) => setErrors((x) => (x[k] ? { ...x, [k]: undefined } : x)), []);
-  const withGeo = (d) => ({ ...d, lat: geo.lat, lon: geo.lon, addressSource: geo.source, googlePin: geo.googlePin });
+  const withGeo = (d) => ({ ...d, lat: geo.lat, lon: geo.lon, addressSource: geo.source, googlePin: geo.googlePin, googleDown: gDown });
   const codBlocked = pinInfo?.codOk === false || Boolean(codOffText);
   // Asks the server whether cash on delivery needs an advance, once phone, email and address are filled in, and again when they change.
-  const riskKey = JSON.stringify([form.name, form.email, form.phone, form.house, form.area, form.landmark, form.pincode, form.city, form.state, geo.lat, geo.lon, geo.source, geo.googlePin, bagKey, code, method, riskTick]);
+  const riskKey = JSON.stringify([form.name, form.email, form.phone, form.house, form.area, form.landmark, form.pincode, form.city, form.state, geo.lat, geo.lon, geo.source, geo.googlePin, gDown, bagKey, code, method, riskTick]);
   useEffect(() => {
     if (!ready || !cart.length) return undefined;
     const v = validateCustomer(form);
@@ -176,7 +177,7 @@ export default function CheckoutForm() {
     const check = validateCustomer(form);
     if (!check.ok) {
       setErrors(check.errors);
-      const first = ['name', 'email', 'phone', 'house', 'area', 'landmark', 'pincode', 'city', 'state'].find((k) => check.errors[k]);
+      const first = ['name', 'email', 'phone', 'house', 'landmark', 'area', 'pincode', 'city', 'state'].find((k) => check.errors[k]);
       formRef.current?.querySelector('#co-' + first)?.focus();
       return;
     }
@@ -211,7 +212,7 @@ export default function CheckoutForm() {
         <Field id="co-phone" label="Phone number" error={errors.phone}>
           <div className="s-prefix"><span>+91</span><input id="co-phone" name="phone" data-clarity-unmask="True" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} aria-invalid={Boolean(errors.phone)} required /></div>
         </Field>
-        <AddressFields form={form} patch={patch} errors={errors} clearError={clearError} google={Boolean(googleOn)} geo={geo} setGeo={setGeo} onPinInfo={setPinInfo} />
+        <AddressFields form={form} patch={patch} errors={errors} clearError={clearError} google={Boolean(googleOn)} geo={geo} setGeo={setGeo} onPinInfo={setPinInfo} onGoogleDown={setGDown} />
       </fieldset>
 
       <fieldset>

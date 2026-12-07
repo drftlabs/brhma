@@ -1,15 +1,31 @@
 'use client';
-// The delivery address part of checkout: house number with a small "Use current location" button beside it, then landmark, area (Google suggestions)
-// and PIN code. The button only fills area, PIN, city and state; everything stays editable. City and state come from the PIN and are not shown.
+// The delivery address part of checkout. Two ways in:
+//  "Use current location": the position is read as precisely as the phone can give it, and area, PIN, city and state are filled from it. House and landmark stay empty for the customer.
+//  "Add address": house, landmark, area (Google suggestions) and PIN. A Google pick fills area and PIN; city and state come from the PIN and are not shown.
+// Area and PIN stay editable in both. The store judges how the address was entered (location, Google pick, typed) when it checks the order.
 // Google is only ever asked through our own /api/address/* routes. The key never reaches the browser.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from './client';
 import { isPin } from '@/lib/validate';
 
 const newSession = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'a' + Math.random().toString(36).slice(2) + Date.now().toString(36) + 'xxxxxxxx');
 const MIN_LETTERS = 2;
 const PAUSE_MS = 250;
-const OTHER = '__other';
+const BEST_M = 40;       // stop waiting for a better fix once the phone says it is within this many metres
+const WAIT_MS = 9000;    // longest wait for a precise fix
+
+/** The most precise position the browser can give within a few seconds. Resolves with the best fix seen, or rejects when there is none. */
+function preciseFix() {
+  return new Promise((resolve, reject) => {
+    let best = null; let id = null; let done = false;
+    const finish = () => { if (done) return; done = true; if (id != null) navigator.geolocation.clearWatch(id); clearTimeout(t); best ? resolve(best) : reject(new Error('none')); };
+    const t = setTimeout(finish, WAIT_MS);
+    id = navigator.geolocation.watchPosition((p) => {
+      if (!best || p.coords.accuracy < best.coords.accuracy) best = p;
+      if (p.coords.accuracy <= BEST_M) finish();
+    }, () => finish(), { enableHighAccuracy: true, maximumAge: 0, timeout: WAIT_MS });
+  });
+}
 
 function Field({ id, label, error, children }) {
   return (
@@ -24,43 +40,42 @@ function Field({ id, label, error, children }) {
 /**
  * form, patch(obj), errors, clearError(k)  - owned by CheckoutForm
  * google   - true when the server has a Google key (a plain boolean, never the key)
- * geo/setGeo - { lat, lon, source, googlePin }
+ * geo/setGeo - { lat, lon, source: 'gps' | 'google' | 'typed', googlePin }
  * onPinInfo({serviceable, codOk}) - lets the form hide cash on delivery for PINs on the admin "COD off" list
  */
-export default function AddressFields({ form, patch, errors, clearError, google, geo, setGeo, onPinInfo }) {
-  const [areas, setAreas] = useState([]);
+export default function AddressFields({ form, patch, errors, clearError, google, geo, setGeo, onPinInfo, onGoogleDown }) {
   const [pinNote, setPinNote] = useState('');
   const [gpsBusy, setGpsBusy] = useState(false);
-  const [other, setOther] = useState(false);    // the customer chose "Other" in the area list and types their own area
+  const [mode, setMode] = useState(null);      // null: two buttons only, 'gps' or 'manual'
   const [gpsMsg, setGpsMsg] = useState('');
-  const [gpsDone, setGpsDone] = useState(false);
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [googleDown, setGoogleDown] = useState(false);
+  const down = () => onGoogleDown?.(true);   // tells checkout that Google could not help, so a typed address is not judged
   const session = useRef(newSession());
   const lastPin = useRef('');
+  const picked = useRef('');                 // the area text of the last Google pick
   const typedSeq = useRef(0);
   const timer = useRef(null);
   const houseRef = useRef(null);
   const pinRef = useRef(null);
-  const wrapRef = useRef(null);
   const blurTimer = useRef(null);
 
-  // PIN to city, state and areas from the list saved in the site. Runs for a typed PIN and for one that was filled by GPS or Google.
+  // PIN to city and state from the list saved in the site. Runs for a typed PIN and for one that was filled by location or Google.
   useEffect(() => {
     const pin = form.pincode;
-    if (!isPin(pin)) { if (pin.length < 6) { lastPin.current = ''; setAreas([]); setPinNote(''); onPinInfo?.(null); } return; }
+    if (!isPin(pin)) { if (pin.length < 6) { lastPin.current = ''; setPinNote(''); onPinInfo?.(null); } return; }
     if (pin === lastPin.current) return;
     lastPin.current = pin; setPinNote('Finding your city…');
     api('/api/address/pin?pin=' + pin).then((r) => {
       if (lastPin.current !== pin) return;
       if (r.ok && r.data.ok) {
         patch({ city: r.data.city, state: r.data.state }); clearError('city'); clearError('state');
-        setAreas(r.data.areas || []); setPinNote(r.data.serviceable === false ? 'Sorry, we cannot deliver to this PIN code yet.' : '');
+        setPinNote(r.data.serviceable === false ? 'Sorry, we cannot deliver to this PIN code yet.' : '');
         onPinInfo?.({ serviceable: r.data.serviceable !== false, codOk: r.data.codOk !== false });
       } else {
-        setAreas([]); onPinInfo?.(null);
+        onPinInfo?.(null);
         setPinNote(r.data?.unknown ? 'We could not find this PIN code. Check it and try again.' : 'We could not look up this PIN code right now. Please try again.');
       }
     });
@@ -68,31 +83,31 @@ export default function AddressFields({ form, patch, errors, clearError, google,
 
   const fill = (d, source) => {
     // The server already looked city and state up from the PIN list.
+    onGoogleDown?.(false);
     lastPin.current = d.pincode || '';
     patch({ area: d.area || '', pincode: d.pincode || '', city: d.city || '', state: d.state || '' });
-    setAreas(d.areas || []);
     setGeo({ lat: d.lat, lon: d.lon, source, googlePin: d.googlePin || '' });
+    picked.current = source === 'google' ? (d.area || '') : '';
     ['area', 'pincode', 'city', 'state'].forEach(clearError);
     if (d.pincode) { setPinNote(d.serviceable === false ? 'Sorry, we cannot deliver to this PIN code yet.' : ''); onPinInfo?.({ serviceable: d.serviceable !== false, codOk: d.codOk !== false }); }
     if (d.needPin || !d.pincode) { setPinNote('Please type your PIN code.'); setTimeout(() => pinRef.current?.focus(), 60); }
-    else if (source === 'google') setTimeout(() => houseRef.current?.focus(), 60);
-    else if (source === 'gps' && !form.house) setTimeout(() => houseRef.current?.focus(), 60);
+    else setTimeout(() => houseRef.current?.focus(), 60);
   };
 
-  // "Use current location". The browser asks only now, never when the page loads.
-  const useLocation = () => {
+  // "Use current location". The browser asks only now, never when the page loads. The most precise fix within a few seconds is used.
+  const useLocation = async () => {
     if (gpsBusy) return;
-    const skip = () => { setGpsBusy(false); setGpsMsg('We could not get your location. Please type your address.'); };
+    const skip = () => { down(); setGpsBusy(false); setMode('manual'); setGpsMsg('We could not get your location. Please add your address below.'); };
     if (!navigator.geolocation) { skip(); return; }
-    setGpsBusy(true);
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      const r = await api('/api/address/locate', { lat: pos.coords.latitude, lon: pos.coords.longitude });
-      setGpsBusy(false);
-      if (r.ok && r.data.ok && r.data.pincode) { fill(r.data, 'gps'); setOther(false); setGpsMsg(''); setGpsDone(true); } else skip();
-    }, skip, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    setGpsBusy(true); setGpsMsg('');
+    let pos;
+    try { pos = await preciseFix(); } catch { skip(); return; }
+    const r = await api('/api/address/locate', { lat: pos.coords.latitude, lon: pos.coords.longitude });
+    setGpsBusy(false);
+    if (r.ok && r.data.ok && r.data.pincode) { setMode('gps'); fill(r.data, 'gps'); } else skip();
   };
 
-  // Suggestions: after 3 letters and a short pause, only while typing in this box (not on focus).
+  // Suggestions: after 2 letters and a short pause, only while typing in this box (not on focus).
   const search = (text) => {
     clearTimeout(timer.current);
     const seq = ++typedSeq.current;
@@ -102,7 +117,7 @@ export default function AddressFields({ form, patch, errors, clearError, google,
       const r = await api(`/api/address/suggest?q=${encodeURIComponent(q)}&s=${session.current}`);
       if (seq !== typedSeq.current) return;
       if (r.ok && r.data.ok) { setItems(r.data.items || []); setOpen(true); setActive(-1); }
-      else { setItems([]); setOpen(false); if (r.status === 503 || r.data?.off) setGoogleDown(true); }
+      else { setItems([]); setOpen(false); setGoogleDown(true); down(); }
     }, PAUSE_MS);
   };
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(blurTimer.current); }, []);
@@ -111,7 +126,9 @@ export default function AddressFields({ form, patch, errors, clearError, google,
     const v = e.target.value.slice(0, 120);
     clearTimeout(blurTimer.current);
     patch({ area: v }); clearError('area');
-    if (!other) search(v);
+    // Editing the area of a Google pick means it is now typed. After a location fill the location stays on record.
+    if (geo.source === 'google' && v !== picked.current) setGeo({ lat: null, lon: null, source: 'typed', googlePin: '' });
+    search(v);
   };
 
   const pick = async (item) => {
@@ -121,7 +138,7 @@ export default function AddressFields({ form, patch, errors, clearError, google,
     const r = await api('/api/address/place', { id: item.id, session: s, label: item.main });
     session.current = newSession();            // the address entry is finished: next search starts a new session
     if (r.ok && r.data.ok) fill(r.data, 'google');
-    else houseRef.current?.focus();
+    else { down(); houseRef.current?.focus(); }
   };
 
   const onKey = (e) => {
@@ -140,77 +157,59 @@ export default function AddressFields({ form, patch, errors, clearError, google,
   const err = (k) => errors[k];
   const bind = (k) => ({ id: 'co-' + k, name: k, 'data-clarity-unmask': 'True', value: form[k], 'aria-invalid': Boolean(err(k)), 'aria-describedby': err(k) ? `co-${k}-error` : undefined });
   const edit = (k, max) => (e) => { patch({ [k]: e.target.value.slice(0, max) }); clearError(k); };
-  // The areas of this PIN code. After a location fill the detected area is listed first.
-  const options = gpsDone && form.area && !areas.includes(form.area) && !other ? [form.area, ...areas] : areas;
-  const showList = options.length > 1;
-  const chosen = other ? OTHER : options.includes(form.area) ? form.area : '';
-  const onList = (e) => {
-    const v = e.target.value;
-    if (v === OTHER) { setOther(true); patch({ area: '' }); setTimeout(() => document.getElementById('co-area-other')?.focus(), 40); }
-    else { setOther(false); patch({ area: v }); clearError('area'); }
-  };
+  const m = mode || (!google || googleDown || form.house || form.area || form.pincode ? 'manual' : null);
+  const toManual = () => { setMode('manual'); setGeo({ lat: null, lon: null, source: 'typed', googlePin: '' }); setTimeout(() => houseRef.current?.focus(), 40); };
   const pinErr = err('pincode') || ((err('city') || err('state')) ? 'We could not find a city for this PIN code. Check the PIN code.' : '');
-
-  const areaList = (label) => (
-    <>
-      <Field id="co-area-pick" label={label} error={other ? undefined : err('area')}>
-        <select id="co-area-pick" value={chosen} onChange={onList} aria-invalid={Boolean(err('area')) && !other}>
-          <option value="">Choose your area</option>
-          {options.map((a) => <option key={a} value={a}>{a}</option>)}
-          <option value={OTHER}>Other</option>
-        </select>
-      </Field>
-      {other && (
-        <Field id="co-area-other" label="Type your area" error={err('area')}>
-          <input id="co-area-other" name="area" data-clarity-unmask="True" value={form.area} onChange={onArea} autoComplete="off" aria-invalid={Boolean(err('area'))} required />
-        </Field>
-      )}
-    </>
-  );
 
   return (
     <>
-      <Field id="co-house" label="House / flat no." error={err('house')}>
-        <div className="s-houserow">
-          <input {...bind('house')} ref={houseRef} onChange={edit('house', 60)} autoComplete="address-line1" required />
-          {google && !googleDown && <button type="button" className="s-gpsmini" onClick={useLocation} disabled={gpsBusy} aria-label="Use current location">
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="6.500" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" /><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3" /></svg>
-            <span>{gpsBusy ? 'Finding…' : 'Use current location'}</span>
-          </button>}
+      {google && !googleDown && m === null && (
+        <div className="s-loc">
+          <button type="button" className="s-btn s-gps" onClick={useLocation} disabled={gpsBusy}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="6.500" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" /><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3" /></svg>
+            {gpsBusy ? 'Finding your exact location…' : 'Use current location'}
+          </button>
+          <button type="button" className="s-btn s-ghost s-addaddr" onClick={() => { setMode('manual'); setTimeout(() => houseRef.current?.focus(), 40); }} disabled={gpsBusy}>Or add address</button>
         </div>
-      </Field>
+      )}
       {gpsMsg && <p className="s-sub" role="status">{gpsMsg}</p>}
 
-      {!(showList && other) && (
-        <Field id="co-area" label="Area" error={err('area')}>
-          <div className="s-combo" ref={wrapRef}>
-            <input {...bind('area')} onChange={onArea} onKeyDown={onKey} onFocus={() => clearTimeout(blurTimer.current)} onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150); }} placeholder="Start typing your area" autoComplete="off" required
-              role="combobox" aria-expanded={open && items.length > 0} aria-controls="co-area-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? 'co-area-opt-' + active : undefined} />
-            {open && items.length > 0 && (
-              <div className="s-suggest">
-                <ul id="co-area-list" role="listbox">
-                  {items.map((it, i) => (
-                    <li key={it.id} id={'co-area-opt-' + i} role="option" aria-selected={i === active} className={i === active ? 's-act' : ''} onMouseDown={(e) => { e.preventDefault(); pick(it); }}>
-                      <b>{it.main}</b>{it.secondary && <small>{it.secondary}</small>}
-                    </li>
-                  ))}
-                </ul>
-                <p className="s-google">Powered by Google</p>
-              </div>
-            )}
-          </div>
-        </Field>
+      {m !== null && (
+        <>
+          <Field id="co-house" label="House / flat no." error={err('house')}>
+            <input {...bind('house')} ref={houseRef} onChange={edit('house', 60)} autoComplete="address-line1" required />
+          </Field>
+
+          <Field id="co-landmark" label="Landmark" error={err('landmark')}>
+            <input {...bind('landmark')} onChange={edit('landmark', 120)} placeholder="Near a shop, school or temple" required />
+          </Field>
+
+          <Field id="co-area" label="Area" error={err('area')}>
+            <div className="s-combo">
+              <input {...bind('area')} onChange={onArea} onKeyDown={onKey} onFocus={() => clearTimeout(blurTimer.current)} onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150); }} placeholder="Start typing your area" autoComplete="off" required
+                role="combobox" aria-expanded={open && items.length > 0} aria-controls="co-area-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? 'co-area-opt-' + active : undefined} />
+              {open && items.length > 0 && (
+                <div className="s-suggest">
+                  <ul id="co-area-list" role="listbox">
+                    {items.map((it, i) => (
+                      <li key={it.id} id={'co-area-opt-' + i} role="option" aria-selected={i === active} className={i === active ? 's-act' : ''} onMouseDown={(e) => { e.preventDefault(); pick(it); }}>
+                        <b>{it.main}</b>{it.secondary && <small>{it.secondary}</small>}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="s-google">Powered by Google</p>
+                </div>
+              )}
+            </div>
+          </Field>
+
+          <Field id="co-pincode" label="PIN code" error={pinErr}>
+            <input {...bind('pincode')} ref={pinRef} onChange={onPin} inputMode="numeric" autoComplete="postal-code" maxLength={6} required />
+          </Field>
+          {m === 'gps' && <p className="s-sub s-lockednote">Filled from your location. You can change the area or PIN. <button type="button" className="s-link" onClick={toManual}>Add address instead</button></p>}
+          {pinNote && <p className="s-sub" role="status">{pinNote}</p>}
+        </>
       )}
-      {showList && areaList('Choose your area')}
-
-      <Field id="co-landmark" label="Landmark" error={err('landmark')}>
-        <input {...bind('landmark')} onChange={edit('landmark', 120)} placeholder="Near a shop, school or temple" required />
-      </Field>
-
-      <Field id="co-pincode" label="PIN code" error={pinErr}>
-        <input {...bind('pincode')} ref={pinRef} onChange={onPin} inputMode="numeric" autoComplete="postal-code" maxLength={6} required />
-      </Field>
-      {pinNote && <p className="s-sub" role="status">{pinNote}</p>}
     </>
   );
 }
