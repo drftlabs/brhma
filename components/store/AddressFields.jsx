@@ -1,9 +1,8 @@
 'use client';
-// The delivery address part of checkout. Two ways in:
-//  "Use current location": the position is read as precisely as the phone can give it, and area, PIN, city and state are filled from it. House and landmark stay empty for the customer.
-//  "Add address": house, landmark, area (Google suggestions) and PIN. A Google pick fills area and PIN; city and state come from the PIN and are not shown.
-// Area and PIN stay editable in both. The store judges how the address was entered (location, Google pick, typed) when it checks the order.
-// Google is only ever asked through our own /api/address/* routes. The key never reaches the browser.
+// The delivery address part of checkout: House / flat no. with a small "Use current location" button on its right, then Landmark, Area and PIN code.
+// The button reads the phone's position as precisely as it can and fills area, PIN, city and state; everything stays editable.
+// Area is typed or picked from Google suggestions; a Google pick fills the PIN. A typed PIN is used as typed. City and state come from the PIN and are not shown.
+// The store judges how the address was entered (location, Google pick, typed) when it checks the order. Google is only ever asked through our own /api/address/* routes.
 import { useEffect, useRef, useState } from 'react';
 import { api } from './client';
 import { isPin } from '@/lib/validate';
@@ -46,7 +45,6 @@ function Field({ id, label, error, children }) {
 export default function AddressFields({ form, patch, errors, clearError, google, geo, setGeo, onPinInfo, onGoogleDown }) {
   const [pinNote, setPinNote] = useState('');
   const [gpsBusy, setGpsBusy] = useState(false);
-  const [mode, setMode] = useState(null);      // null: two buttons only, 'gps' or 'manual'
   const [gpsMsg, setGpsMsg] = useState('');
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
@@ -97,14 +95,14 @@ export default function AddressFields({ form, patch, errors, clearError, google,
   // "Use current location". The browser asks only now, never when the page loads. The most precise fix within a few seconds is used.
   const useLocation = async () => {
     if (gpsBusy) return;
-    const skip = () => { down(); setGpsBusy(false); setMode('manual'); setGpsMsg('We could not get your location. Please add your address below.'); };
+    const skip = () => { down(); setGpsBusy(false); setGpsMsg('We could not get your location. Please type your address.'); };
     if (!navigator.geolocation) { skip(); return; }
     setGpsBusy(true); setGpsMsg('');
     let pos;
     try { pos = await preciseFix(); } catch { skip(); return; }
     const r = await api('/api/address/locate', { lat: pos.coords.latitude, lon: pos.coords.longitude });
     setGpsBusy(false);
-    if (r.ok && r.data.ok && r.data.pincode) { setMode('gps'); fill(r.data, 'gps'); } else skip();
+    if (r.ok && r.data.ok && r.data.pincode) { fill(r.data, 'gps'); } else skip();
   };
 
   // Suggestions: after 2 letters and a short pause, only while typing in this box (not on focus).
@@ -157,59 +155,50 @@ export default function AddressFields({ form, patch, errors, clearError, google,
   const err = (k) => errors[k];
   const bind = (k) => ({ id: 'co-' + k, name: k, 'data-clarity-unmask': 'True', value: form[k], 'aria-invalid': Boolean(err(k)), 'aria-describedby': err(k) ? `co-${k}-error` : undefined });
   const edit = (k, max) => (e) => { patch({ [k]: e.target.value.slice(0, max) }); clearError(k); };
-  const m = mode || (!google || googleDown || form.house || form.area || form.pincode ? 'manual' : null);
-  const toManual = () => { setMode('manual'); setGeo({ lat: null, lon: null, source: 'typed', googlePin: '' }); setTimeout(() => houseRef.current?.focus(), 40); };
   const pinErr = err('pincode') || ((err('city') || err('state')) ? 'We could not find a city for this PIN code. Check the PIN code.' : '');
 
   return (
     <>
-      {google && !googleDown && m === null && (
-        <div className="s-loc">
-          <button type="button" className="s-btn s-gps" onClick={useLocation} disabled={gpsBusy}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="6.500" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" /><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3" /></svg>
-            {gpsBusy ? 'Finding your exact location…' : 'Use current location'}
-          </button>
-          <button type="button" className="s-btn s-ghost s-addaddr" onClick={() => { setMode('manual'); setTimeout(() => houseRef.current?.focus(), 40); }} disabled={gpsBusy}>Or add address</button>
+      <Field id="co-house" label="House / flat no." error={err('house')}>
+        <div className="s-houserow">
+          <input {...bind('house')} ref={houseRef} onChange={edit('house', 60)} autoComplete="address-line1" required />
+          {google && !googleDown && (
+            <button type="button" className="s-gpsmini" onClick={useLocation} disabled={gpsBusy} aria-label="Use current location">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="6.500" /><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" /><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3" /></svg>
+              <span>{gpsBusy ? 'Finding…' : 'Use current location'}</span>
+            </button>
+          )}
         </div>
-      )}
+      </Field>
       {gpsMsg && <p className="s-sub" role="status">{gpsMsg}</p>}
 
-      {m !== null && (
-        <>
-          <Field id="co-house" label="House / flat no." error={err('house')}>
-            <input {...bind('house')} ref={houseRef} onChange={edit('house', 60)} autoComplete="address-line1" required />
-          </Field>
+      <Field id="co-landmark" label="Landmark" error={err('landmark')}>
+        <input {...bind('landmark')} onChange={edit('landmark', 120)} placeholder="Near a shop, school or temple" required />
+      </Field>
 
-          <Field id="co-landmark" label="Landmark" error={err('landmark')}>
-            <input {...bind('landmark')} onChange={edit('landmark', 120)} placeholder="Near a shop, school or temple" required />
-          </Field>
-
-          <Field id="co-area" label="Area" error={err('area')}>
-            <div className="s-combo">
-              <input {...bind('area')} onChange={onArea} onKeyDown={onKey} onFocus={() => clearTimeout(blurTimer.current)} onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150); }} placeholder="Start typing your area" autoComplete="off" required
-                role="combobox" aria-expanded={open && items.length > 0} aria-controls="co-area-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? 'co-area-opt-' + active : undefined} />
-              {open && items.length > 0 && (
-                <div className="s-suggest">
-                  <ul id="co-area-list" role="listbox">
-                    {items.map((it, i) => (
-                      <li key={it.id} id={'co-area-opt-' + i} role="option" aria-selected={i === active} className={i === active ? 's-act' : ''} onMouseDown={(e) => { e.preventDefault(); pick(it); }}>
-                        <b>{it.main}</b>{it.secondary && <small>{it.secondary}</small>}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="s-google">Powered by Google</p>
-                </div>
-              )}
+      <Field id="co-area" label="Area" error={err('area')}>
+        <div className="s-combo">
+          <input {...bind('area')} onChange={onArea} onKeyDown={onKey} onFocus={() => clearTimeout(blurTimer.current)} onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150); }} placeholder="Start typing your area" autoComplete="off" required
+            role="combobox" aria-expanded={open && items.length > 0} aria-controls="co-area-list" aria-autocomplete="list" aria-activedescendant={active >= 0 ? 'co-area-opt-' + active : undefined} />
+          {open && items.length > 0 && (
+            <div className="s-suggest">
+              <ul id="co-area-list" role="listbox">
+                {items.map((it, i) => (
+                  <li key={it.id} id={'co-area-opt-' + i} role="option" aria-selected={i === active} className={i === active ? 's-act' : ''} onMouseDown={(e) => { e.preventDefault(); pick(it); }}>
+                    <b>{it.main}</b>{it.secondary && <small>{it.secondary}</small>}
+                  </li>
+                ))}
+              </ul>
+              <p className="s-google">Powered by Google</p>
             </div>
-          </Field>
+          )}
+        </div>
+      </Field>
 
-          <Field id="co-pincode" label="PIN code" error={pinErr}>
-            <input {...bind('pincode')} ref={pinRef} onChange={onPin} inputMode="numeric" autoComplete="postal-code" maxLength={6} required />
-          </Field>
-          {m === 'gps' && <p className="s-sub s-lockednote">Filled from your location. You can change the area or PIN. <button type="button" className="s-link" onClick={toManual}>Add address instead</button></p>}
-          {pinNote && <p className="s-sub" role="status">{pinNote}</p>}
-        </>
-      )}
+      <Field id="co-pincode" label="PIN code" error={pinErr}>
+        <input {...bind('pincode')} ref={pinRef} onChange={onPin} inputMode="numeric" autoComplete="postal-code" maxLength={6} required />
+      </Field>
+      {pinNote && <p className="s-sub" role="status">{pinNote}</p>}
     </>
   );
 }

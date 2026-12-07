@@ -49,7 +49,7 @@ export default function OrderDetail({ id }) {
       )}
       {o.risk_verdict && (
         <div className={'a-alert' + (o.risk_verdict === 'risky' ? '' : ' a-alert-ok')} role="note" data-risk>
-          <b>Risk: {o.risk_verdict === 'risky' ? 'Risky' : 'Normal'}</b> {o.risk_version !== 2 ? <small> (worked out with the earlier points rules{o.risk_score != null ? `, score ${o.risk_score}` : ''})</small> : null}{o.risk_mode === 'shadow' ? <small> (Shadow mode: the customer was not asked for an advance)</small> : null}
+          <b>Risk: {o.risk_verdict === 'risky' ? 'Risky: call the customer and check this order before shipping' : 'Normal'}</b> {o.risk_version !== 2 ? <small> (worked out with the earlier points rules{o.risk_score != null ? `, score ${o.risk_score}` : ''})</small> : null}{o.risk_mode === 'shadow' ? <small> (Flag only: the customer was not asked for an advance)</small> : null}
           {(o.risk_reasons || []).length > 0 && <ul>{o.risk_reasons.map((r, i) => <li key={i}>{r.text}{r.points ? <small> ({r.points} points, earlier rules)</small> : null}</li>)}</ul>}
           {o.token_required
             ? <p><b>{o.status !== 'pending_payment' && o.amount_paid >= o.token_amount ? `Token paid, order confirmed.` : 'Advance token required, not paid yet.'}</b> Advance {rupees(o.token_amount)}. Balance due on delivery: {rupees(o.due)}.{o.token_refund_due && <> <span className="a-badge a-bad">Token refund due</span> Cancelled before shipping: send the advance back (Razorpay dashboard), then use Mark refunded.</>}</p>
@@ -59,9 +59,9 @@ export default function OrderDetail({ id }) {
         </div>
       )}
       {o.phone && (
-        <p className="s-sub">Phone mark: <b>{data.riskFlag === 'trusted' ? 'Trusted' : data.riskFlag === 'always_token' ? 'Always ask for the advance' : 'none'}</b>{' '}
+        <p className="s-sub">Phone mark: <b>{data.riskFlag === 'trusted' ? 'Trusted' : data.riskFlag === 'always_token' ? 'Always flagged Risky' : 'none'}</b>{' '}
           {data.riskFlag !== 'trusted' && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: 'trusted' })}>Mark as Trusted</button>}{' '}
-          {data.riskFlag !== 'always_token' && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: 'always_token' })}>Mark Always-token</button>}{' '}
+          {data.riskFlag !== 'always_token' && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: 'always_token' })}>Always flag as Risky</button>}{' '}
           {data.riskFlag && <button type="button" className="s-link" disabled={busy} onClick={() => act({ action: 'risk_flag', flag: null })}>Clear mark</button>}</p>
       )}
       {o.status === 'rto' || o.status === 'refused' ? <p className="a-alert" role="note"><b>{o.status === 'rto' ? 'Returned to us (RTO)' : 'Refused at delivery'}</b> {when(o.rto_at)}: {o.rto_reason}</p> : null}

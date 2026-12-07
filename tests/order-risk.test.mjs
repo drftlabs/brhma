@@ -106,8 +106,8 @@ test('the rules combine: every rule that fires is listed, and one is enough for 
     { orders: [order('processing')], ipOrders: [{ order_number: 'BR1050', created_at: daysAgo(2), status: 'delivered', phone: '9000000001', email: 'z@z.in' }] });
   assert.deepEqual(codes(r), ['last_order', 'ip_reuse', 'fast', 'gps_far', 'units']); assert.equal(r.verdict, 'risky');
 });
-test('the removed rules no longer exist: address quality, landmark, night, sizes, junk names and many orders change nothing', () => {
-  const r = run({ landmark: 'na', name: 'asdf', email: 'asdf@mailinator.com', softFlags: 5, lines: [{ productId: 'p1', size: 'M', qty: 1 }], nowMs: Date.UTC(2026, 11, 5, 21, 0) }, { ipOrders: [] });
+test('the removed rules no longer exist: night, sizes, junk names and many orders change nothing (address quality now has its own rules, off here)', () => {
+  const r = run({ landmark: 'na', name: 'asdf', email: 'asdf@mailinator.com', softFlags: 5, lines: [{ productId: 'p1', size: 'M', qty: 1 }], nowMs: Date.UTC(2026, 11, 5, 21, 0) }, { ipOrders: [] }, { risk_address_quality: false });
   assert.equal(r.verdict, 'normal'); assert.deepEqual(r.reasons, []);
   assert.ok(!('score' in r));
 });
@@ -225,7 +225,7 @@ test('settings: risk values validate, and the earlier points settings are droppe
   const saved = cleanSettings('commerce', { risk_checkout_seconds: '30' }, cur);
   assert.equal(saved.risk_checkout_seconds, 30);
   for (const gone of ['risk_threshold', 'risk_pts_junk', 'risk_far_km']) assert.ok(!(gone in saved), gone + ' is gone');
-  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 30); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'on');
+  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 30); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'shadow');
 });
 test('RTO and refused: staff actions need a reason and a shipped order', () => {
   const shipped = { status: 'shipped', stage_times: {} };
@@ -274,4 +274,28 @@ test('rule 5 is skipped when Google address search or the location lookup was no
   const r = run({ ...typed, googleUnavailable: true });
   assert.equal(r.verdict, 'normal'); assert.ok(r.unavailable.some((u) => u.code === 'typed_address'), 'said so in the admin');
   assert.equal(run({ ...typed, googleUnavailable: true, lines: [{ productId: 'a', qty: 2 }] }).verdict, 'risky', 'the other rules still apply');
+});
+
+test('rules 6 to 8: a house number without digits, and a landmark or area that is not a real name, are flagged', () => {
+  const ok = { house: '12 B', landmark: 'Near Shiv Mandir', area: 'Green Park' };
+  assert.equal(run(ok).verdict, 'normal');
+  assert.deepEqual(codes(run({ ...ok, house: 'Ground floor' })), ['house_incomplete']);
+  assert.deepEqual(codes(run({ ...ok, house: 'xx' })), ['house_incomplete']);
+  assert.equal(run({ ...ok, house: 'H-4/12' }).verdict, 'normal');
+  assert.deepEqual(codes(run({ ...ok, landmark: 'asdfgh' })), ['landmark_odd']);
+  assert.deepEqual(codes(run({ ...ok, landmark: 'na' })), ['landmark_odd']);
+  assert.deepEqual(codes(run({ ...ok, area: 'xxxx' })), ['area_odd']);
+  assert.deepEqual(codes(run({ ...ok, area: 'bcdfgk' })), ['area_odd']);
+  assert.equal(run({ ...ok, landmark: 'Sai Baba Temple', area: 'Hauz Khas Market' }).verdict, 'normal');
+  assert.deepEqual(codes(run({ ...ok, house: 'none', landmark: 'ok', area: 'zzzz' })), ['house_incomplete', 'landmark_odd', 'area_odd']);
+  assert.equal(run({ house: 'none', landmark: 'ok', area: 'zzzz' }, {}, { risk_address_quality: false }).verdict, 'normal', 'the rules can be switched off');
+  assert.equal(run({ hasAddress: false, house: 'none', landmark: 'ok', area: 'zzzz' }).verdict, 'normal', 'abandoned checkouts have no address yet');
+});
+test('flag only mode: Risky is recorded but no token is ever asked, and the default mode is flag only', () => {
+  const r = run({ lines: [{ productId: 'a', qty: 3 }] });
+  assert.equal(r.verdict, 'risky');
+  assert.equal(tokenFor({ risk_mode: 'shadow' }, r), 0);
+  assert.equal(tokenFor({}, r), 0, 'the default mode asks for nothing');
+  assert.equal(tokenFor({ risk_mode: 'on' }, r), 99, 'On still works for later');
+  assert.equal(RISK_DEFAULTS.risk_mode, 'shadow');
 });

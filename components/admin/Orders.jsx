@@ -41,7 +41,7 @@ export default function Orders() {
         </div>
       )}
       <div className="a-filters a-dates">
-        <label><input type="checkbox" checked={risky} onChange={(e) => { setRisky(e.target.checked); setPage(0); }} /> Risky orders only</label>
+        <label><input type="checkbox" checked={risky} onChange={(e) => { setRisky(e.target.checked); setPage(0); }} /> Risky orders (to call and check)</label>
         <label><input type="checkbox" checked={repeat} onChange={(e) => { setRepeat(e.target.checked); setPage(0); }} /> Repeat orders only</label>
         <label><input type="checkbox" checked={edited} onChange={(e) => { setEdited(e.target.checked); setPage(0); }} /> Edited by customer only</label>
         <label>From<input type="date" value={from} max={to || undefined} onChange={filter(setFrom)} /></label>

@@ -25,8 +25,8 @@ const RISK_NUMBERS = [
   ['risk_token_amount', 'Advance token (₹)', 'Paid online now by a Risky customer who chooses cash on delivery. It is taken off the total.'],
   ['risk_ip_days', 'Rule 2: IP reuse window (days)', 'An earlier order (not cancelled) from the same IP address, under a different phone or email, within this many days makes the checkout Risky.'],
   ['risk_checkout_seconds', 'Rule 3: fast to checkout (seconds)', 'Risky if checkout opens less than this many seconds after the visit started.'],
-  ['risk_gps_km', 'Rule 4: GPS far from the PIN (km)', 'Only for customers who tapped "Use current location". Risky if that point is more than this far from the PIN now in the form. Customers who typed their address are never checked by this rule.'],
-  ['risk_units', 'Rule 5: units that are not a bundle', 'Risky from this many units (2 = the same product twice, or two different products). Element combos and safe combo codes are not counted.'],
+  ['risk_gps_km', 'Rule 4: GPS far from the PIN (km)', 'Only for customers who tapped "Use current location". Risky if that point is more than this far from the PIN now in the form. Typed and Google addresses are not checked by this rule.'],
+  ['risk_units', 'Rule 9: units that are not a bundle', 'Risky from this many units (2 = the same product twice, or two different products). Element combos and safe combo codes are not counted.'],
   ['risk_cod_cache_hours', 'Remember a PIN\'s COD answer (hours)', 'The courier is asked once per PIN in this time. If it cannot be reached, the last answer is used.'],
 ];
 /** Only the risk values are sent, so they cannot overwrite the other commerce settings. */
@@ -45,15 +45,17 @@ function RiskCard({ initial }) {
   return (
     <form className="s-form a-card" onSubmit={save} data-risk-settings>
       <h2>Order risk</h2>
-      <p className="s-sub">Each checkout is Normal or Risky. It is Risky if any one rule fires: (1) the customer's last order is not Delivered, (2) the same IP was used by a different phone or email, (3) checkout opened too soon after landing, (4) the GPS point is far from the PIN (only when the customer used Use current location), (5) several units that are not a bundle. A Risky customer can pay online, or choose cash on delivery with a small advance. Customers never see the word risky or the reasons.</p>
+      <p className="s-sub">Each order is marked Normal or Risky for your team to call and check. It is Risky if any one rule fires: (1) the customer's last order is not Delivered, (2) the same IP was used by a different phone or email, (3) checkout opened too soon after landing, (4) the GPS point is far from the PIN (only when the customer used Use current location), (5) the area or PIN was typed instead of chosen from Google suggestions, (6) the house number has no digits, (7) the landmark does not look like a real name, (8) the area does not look like a real name, (9) several units that are not a bundle. <b>In "Flag only" mode (the current setting) the customer sees nothing different and is never asked for an advance.</b> Customers never see the word risky or the reasons.</p>
       <label className="s-field a-field"><span>Mode</span>
         <select value={v.risk_mode} onChange={(e) => set('risk_mode', e.target.value)}>
-          <option value="on">On: ask Risky customers for the advance</option>
-          <option value="shadow">Shadow: record only, nothing changes for customers</option>
+          <option value="on">On: also ask Risky customers for the advance token (paused)</option>
+          <option value="shadow">Flag only (current): mark orders Risky for the team, nothing changes for customers</option>
           <option value="off">Off: no checks</option>
         </select></label>
       <Check label="Rules 1 and 2: a delivered earlier order for the same phone or email clears them" checked={v.risk_clear_delivered} onChange={(x) => set('risk_clear_delivered', x)} />
       <Check label="Rule 3: do not time a visit that began on the checkout page itself (for example a WhatsApp reminder link)" checked={v.risk_ignore_direct_checkout} onChange={(x) => set('risk_ignore_direct_checkout', x)} />
+      <Check label="Rules 6 to 8: flag a house number without digits, and a landmark or area that does not look like a real name" checked={v.risk_address_quality} onChange={(x) => set('risk_address_quality', x)} />
+      <Check label="Rule 5: typed address (not from Google suggestions) makes the checkout Risky" checked={v.risk_typed_address} onChange={(x) => set('risk_typed_address', x)} />
       <Check label="Rule 4: add the PIN's own spread to the distance (large rural PINs)" checked={v.risk_gps_add_reach} onChange={(x) => set('risk_gps_add_reach', x)} />
       <Check label="No cash on delivery answer at all for a PIN: keep COD available, but treat the checkout as Risky" checked={v.risk_cod_unknown_risky} onChange={(x) => set('risk_cod_unknown_risky', x)} />
       {RISK_NUMBERS.map(([k, label, help]) => <Input key={k} label={label} help={help} type="number" min="0" inputMode="numeric" value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />)}
