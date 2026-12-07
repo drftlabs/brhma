@@ -222,3 +222,8 @@
 .s-paycard .s-advance{grid-column:2 / -1;margin-top:0}
 .s-paycard.s-tall{min-height:130px}
 @media (min-width:700px){.s-paycard.s-tall{min-height:112px}}
+
+.s-houserow{display:flex;gap:8px;align-items:stretch}.s-houserow input{flex:1;min-width:0}
+.s-gpsmini{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #4A2C1A;background:#4A2C1A;color:#fff;font:inherit;font-size:11px;line-height:1.2;white-space:normal;text-align:left;max-width:112px;border-radius:16px;cursor:pointer}
+.s-gpsmini svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.s-gpsmini:disabled{opacity:.6;cursor:default}

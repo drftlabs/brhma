@@ -176,7 +176,7 @@ export default function CheckoutForm() {
     const check = validateCustomer(form);
     if (!check.ok) {
       setErrors(check.errors);
-      const first = ['name', 'email', 'phone', 'house', 'area', 'pincode', 'city', 'state', 'landmark'].find((k) => check.errors[k]);
+      const first = ['name', 'email', 'phone', 'house', 'area', 'landmark', 'pincode', 'city', 'state'].find((k) => check.errors[k]);
       formRef.current?.querySelector('#co-' + first)?.focus();
       return;
     }

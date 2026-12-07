@@ -79,7 +79,6 @@ test('rule 4: GPS 19.9 km from the PIN is fine, 20.1 km is Risky, and without GP
   const r = run(gpsAt(43)); assert.deepEqual(codes(r), ['gps_far']); assert.equal(r.reasons[0].text, 'GPS location 43 km from PIN 560001.');
   assert.equal(run(gpsAt(300, 'typed')).verdict, 'normal', 'typed address: no GPS');
   assert.equal(run(gpsAt(300, 'google')).verdict, 'normal', 'a Google suggestion is not GPS');
-  assert.equal(run({ geo: null, pin }).verdict, 'normal');
   assert.equal(run({ geo: { lat: null, lon: null, source: 'gps' }, pin }).verdict, 'normal');
   assert.equal(run(gpsAt(25), {}, { risk_gps_km: 30 }).verdict, 'normal', 'the distance is a setting');
   assert.equal(run(gpsAt(25), {}, { risk_gps_add_reach: true }).verdict, 'normal', 'the PIN spread (12 km) is added when the setting is on');

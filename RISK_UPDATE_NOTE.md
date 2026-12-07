@@ -89,3 +89,12 @@ Both lines are already in the built-in policies from the earlier version. **If y
 5. **Reminder-link visits:** I added a setting to skip the 45-second rule for visits that began on checkout (WhatsApp reminders), otherwise every recovered customer would be Risky. Keep it?
 6. **Combo codes:** a code flagged "safe bundle" makes the whole bag count as a bundle. Flag only real combo codes.
 7. **Shadowfax means "can deliver", not "COD"**: confirm with your account manager whether a COD-specific PIN list exists, and use the admin lists meanwhile.
+
+---
+# Follow-up (7 Dec 2026, morning): checkout address back to the earlier layout
+**Apply on top of `brhma-update-risk-rules-7dec.zip`.** No SQL to run.
+- **Address order:** Full name, Email, Phone, House / flat no., Area, Landmark, PIN code. A small **"Use current location"** button sits on the right of the House / flat no. field. The "Add address" button and the locked-PIN mode are gone.
+- The button only fills Area, PIN, city and state (needs the Google key, as before; without it the button is hidden). Everything stays editable, including the PIN.
+- **Rule 4 (GPS far from PIN) stays, as an optional rule:** it only runs when the customer pressed "Use current location" and then changed the PIN. Typed and Google-suggested addresses are never checked by it. Because the PIN is no longer locked after a location fill, this rule can now actually fire.
+- The other rules are unchanged: 2+ units that are not a bundle, checkout reached in under 45 seconds, last order (same phone or email) not delivered, same IP under a different phone or email. Each makes the checkout Risky and asks for the Rs 99 token on COD.
+- Not tested: real GPS on real phones, the live Google key. Tested in headless Chromium at 360, 390 and 1280 px with sample data.
