@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assessRisk, tokenFor, tokenState, hashIp, advanceMismatch, paymentBlock, codOffMessage, unitsOutsideBundle, RISK_DEFAULTS } from '../lib/order-risk.js';
+import { assessRisk, tokenFor, tokenState, hashIp, advanceMismatch, paymentBlock, codOffMessage, unitsOutsideBundle, RISK_DEFAULTS, RULE_CODES } from '../lib/order-risk.js';
 import { codAvailability, adminAnswer } from '../lib/cod-availability.js';
 import { computeTotals, prepaidDiscount, paymentState } from '../lib/pricing.js';
 import { planAction } from '../lib/order-actions.js';
@@ -16,6 +16,7 @@ const run = (o = {}, h = {}, s = {}) => assessRisk(s, { ...base, ...o }, { ...ca
 const codes = (r) => r.reasons.map((x) => x.code);
 const order = (status, extra = {}) => ({ order_number: 'BR1042', created_at: daysAgo(3), status, stage: 'confirmed', shipped_at: null, ...extra });
 
+const NO_ADDR_RULES = { risk_flag_house_incomplete: false, risk_flag_landmark_odd: false, risk_flag_area_odd: false };
 test('a clean checkout is Normal and has no reasons', () => { const r = run(); assert.equal(r.verdict, 'normal'); assert.deepEqual(r.reasons, []); });
 
 test('rule 1: the latest earlier order is not Delivered (every status), any one is enough', () => {
@@ -78,7 +79,7 @@ test('rule 4: GPS 19.9 km from the PIN is fine, 20.1 km is Risky, and without GP
   const gpsAt = (km, source = 'gps') => ({ geo: { lat: 12.9716 + km / 111.195, lon: 77.5946, source }, pin });
   assert.equal(run(gpsAt(19.9)).verdict, 'normal'); assert.equal(run(gpsAt(20.1)).verdict, 'risky');
   const r = run(gpsAt(43)); assert.deepEqual(codes(r), ['gps_far']); assert.equal(r.reasons[0].text, 'GPS location 43 km from PIN 560001.');
-  assert.equal(run(gpsAt(300, 'typed'), {}, { risk_typed_address: false }).verdict, 'normal', 'typed address: no GPS rule');
+  assert.equal(run(gpsAt(300, 'typed'), {}, { risk_flag_typed_address: false }).verdict, 'normal', 'typed address: no GPS rule');
   assert.equal(run(gpsAt(300, 'google')).verdict, 'normal', 'a Google suggestion is not GPS');
   assert.equal(run({ geo: { lat: null, lon: null, source: 'gps' }, pin }).verdict, 'normal');
   assert.equal(run(gpsAt(25), {}, { risk_gps_km: 30 }).verdict, 'normal', 'the distance is a setting');
@@ -107,7 +108,7 @@ test('the rules combine: every rule that fires is listed, and one is enough for 
   assert.deepEqual(codes(r), ['last_order', 'ip_reuse', 'fast', 'gps_far', 'units']); assert.equal(r.verdict, 'risky');
 });
 test('the removed rules no longer exist: night, sizes, junk names and many orders change nothing (address quality now has its own rules, off here)', () => {
-  const r = run({ landmark: 'na', name: 'asdf', email: 'asdf@mailinator.com', softFlags: 5, lines: [{ productId: 'p1', size: 'M', qty: 1 }], nowMs: Date.UTC(2026, 11, 5, 21, 0) }, { ipOrders: [] }, { risk_address_quality: false });
+  const r = run({ landmark: 'na', name: 'asdf', email: 'asdf@mailinator.com', softFlags: 5, lines: [{ productId: 'p1', size: 'M', qty: 1 }], nowMs: Date.UTC(2026, 11, 5, 21, 0) }, { ipOrders: [] }, NO_ADDR_RULES);
   assert.equal(r.verdict, 'normal'); assert.deepEqual(r.reasons, []);
   assert.ok(!('score' in r));
 });
@@ -118,7 +119,7 @@ test('Trusted always wins; Always-token always makes Risky', () => {
 });
 test('COD answer unknown for a PIN: Risky only while the setting is on', () => {
   assert.deepEqual(codes(run({ codUnknown: true })), ['cod_unknown']);
-  assert.equal(run({ codUnknown: true }, {}, { risk_cod_unknown_risky: false }).verdict, 'normal');
+  assert.equal(run({ codUnknown: true }, {}, { risk_flag_cod_unknown: false }).verdict, 'normal');
 });
 
 // --- Cash on delivery by PIN ---------------------------------------------------------------------------
@@ -196,12 +197,13 @@ test('the server refuses COD for a PIN where it is not available, even if the br
   const risky = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS, tokenAmount: 99 });
   assert.equal(paymentBlock({ method: 'cod', cod: { available: false }, totals: risky, expectedDue: 99 }).status, 422, 'a paid token does not open COD for a non-COD PIN');
 });
-test('modes: only On asks for the advance; Shadow and Off change nothing for customers', () => {
-  const risky = { verdict: 'risky' };
+test('modes: only On asks for the advance; Record only and Off change nothing for customers', () => {
+  const risky = { verdict: 'risky', needsToken: true };
   assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 99 }, risky), 99);
   assert.equal(tokenFor({ risk_mode: 'shadow', risk_token_amount: 99 }, risky), 0);
   assert.equal(tokenFor({ risk_mode: 'off', risk_token_amount: 99 }, risky), 0);
   assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 99 }, { verdict: 'normal' }), 0);
+  assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 99 }, { verdict: 'risky', needsToken: false }), 0, 'Risky but no rule asks for a token');
   assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 150 }, risky), 150, 'amount is editable');
   // In Shadow mode a Risky checkout still gets the normal COD totals and no mismatch.
   const shadow = computeTotals({ lines: LINES, method: 'cod', settings: SETTINGS, tokenAmount: tokenFor({ risk_mode: 'shadow' }, risky) });
@@ -225,7 +227,7 @@ test('settings: risk values validate, and the earlier points settings are droppe
   const saved = cleanSettings('commerce', { risk_checkout_seconds: '30' }, cur);
   assert.equal(saved.risk_checkout_seconds, 30);
   for (const gone of ['risk_threshold', 'risk_pts_junk', 'risk_far_km']) assert.ok(!(gone in saved), gone + ' is gone');
-  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 30); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'shadow');
+  assert.equal(RISK_DEFAULTS.risk_checkout_seconds, 30); assert.equal(RISK_DEFAULTS.risk_gps_km, 20); assert.equal(RISK_DEFAULTS.risk_token_amount, 99); assert.equal(RISK_DEFAULTS.risk_mode, 'on');
 });
 test('RTO and refused: staff actions need a reason and a shipped order', () => {
   const shipped = { status: 'shipped', stage_times: {} };
@@ -264,7 +266,7 @@ test('rule 5: an area typed by the customer is Risky; a Google pick is safe unle
   assert.deepEqual(codes(changed), ['typed_address']); assert.match(changed.reasons[0].text, /560002.*560001/);
   assert.equal(run({ geo: { lat: 12.9716, lon: 77.5946, source: 'gps', googlePin: '560001' }, pin }).verdict, 'normal', 'a location fill is judged by the distance rule only');
   assert.equal(run({ hasAddress: false, geo: { lat: null, lon: null, source: 'typed' } }).verdict, 'normal', 'abandoned checkouts have no address yet');
-  assert.equal(run({ geo: { lat: null, lon: null, source: 'typed' }, pin }, {}, { risk_typed_address: false }).verdict, 'normal', 'the rule can be switched off');
+  assert.equal(run({ geo: { lat: null, lon: null, source: 'typed' }, pin }, {}, { risk_flag_typed_address: false }).verdict, 'normal', 'the rule can be switched off');
 });
 
 test('rule 5 is skipped when Google address search or the location lookup was not available', () => {
@@ -288,14 +290,66 @@ test('rules 6 to 8: a house number without digits, and a landmark or area that i
   assert.deepEqual(codes(run({ ...ok, area: 'bcdfgk' })), ['area_odd']);
   assert.equal(run({ ...ok, landmark: 'Sai Baba Temple', area: 'Hauz Khas Market' }).verdict, 'normal');
   assert.deepEqual(codes(run({ ...ok, house: 'none', landmark: 'ok', area: 'zzzz' })), ['house_incomplete', 'landmark_odd', 'area_odd']);
-  assert.equal(run({ house: 'none', landmark: 'ok', area: 'zzzz' }, {}, { risk_address_quality: false }).verdict, 'normal', 'the rules can be switched off');
+  assert.equal(run({ house: 'none', landmark: 'ok', area: 'zzzz' }, {}, NO_ADDR_RULES).verdict, 'normal', 'the rules can be switched off');
   assert.equal(run({ hasAddress: false, house: 'none', landmark: 'ok', area: 'zzzz' }).verdict, 'normal', 'abandoned checkouts have no address yet');
 });
-test('flag only mode: Risky is recorded but no token is ever asked, and the default mode is flag only', () => {
-  const r = run({ lines: [{ productId: 'a', qty: 3 }] });
-  assert.equal(r.verdict, 'risky');
+test('record only mode: Risky is recorded but no token is ever asked, even for a rule ticked Ask token', () => {
+  const r = run({ lines: [{ productId: 'a', qty: 1 }], orderValue: 9000 });
+  assert.equal(r.verdict, 'risky'); assert.equal(r.needsToken, true);
   assert.equal(tokenFor({ risk_mode: 'shadow' }, r), 0);
-  assert.equal(tokenFor({}, r), 0, 'the default mode asks for nothing');
-  assert.equal(tokenFor({ risk_mode: 'on' }, r), 99, 'On still works for later');
-  assert.equal(RISK_DEFAULTS.risk_mode, 'shadow');
+  assert.equal(tokenFor({ risk_mode: 'on' }, r), 99, 'On asks');
+});
+const ASK_NOTHING = Object.fromEntries(RULE_CODES.flatMap((c) => [['risk_token_' + c, false]]));
+const U2 = { lines: [{ productId: 'a', size: 'M', qty: 2 }] };
+test('per rule settings: flag and token are separate; a rule with neither ticked is off', () => {
+  // Default: several units flags but does not ask for a token.
+  const a = run(U2); assert.equal(a.verdict, 'risky'); assert.equal(a.needsToken, false); assert.equal(a.reasons[0].token, false); assert.equal(tokenFor({ risk_mode: 'on' }, a), 0);
+  // Tick Ask token on it: now it does.
+  const b = run(U2, {}, { risk_token_units: true }); assert.equal(b.needsToken, true); assert.equal(b.reasons[0].token, true); assert.equal(tokenFor({ risk_mode: 'on', risk_token_amount: 99 }, b), 99);
+  // Untick both: the rule is off.
+  const c = run(U2, {}, { risk_flag_units: false, risk_token_units: false }); assert.equal(c.verdict, 'normal'); assert.deepEqual(c.reasons, []);
+  // Two rules fire; only one asks. The token is needed.
+  const d = run({ lines: [{ productId: 'a', size: 'M', qty: 2 }], orderValue: 9000 }, { orders: [order('delivered')] }); assert.deepEqual(codes(d).sort(), ['high_value', 'units']); assert.equal(d.needsToken, true);
+  // Staff mark always-token always asks, and Trusted always clears.
+  assert.equal(run({}, { flag: 'always_token' }).needsToken, true);
+  const tr = run({ ...U2, orderValue: 9000 }, { flag: 'trusted' }); assert.equal(tr.verdict, 'normal'); assert.equal(tr.needsToken, false);
+});
+test('settings: ticking Ask token also ticks Mark Risky, and the new settings validate', () => {
+  const cur = { ...RISK_DEFAULTS, risk_flag_units: false, risk_token_units: false };
+  const out = cleanSettings('commerce', { risk_token_units: true }, cur);
+  assert.equal(out.risk_token_units, true); assert.equal(out.risk_flag_units, true);
+  assert.equal(cleanSettings('commerce', { risk_high_value_amount: '8000', risk_duplicate_days: '10' }, cur).risk_high_value_amount, 8000);
+  assert.throws(() => cleanSettings('commerce', { risk_duplicate_days: 0 }, cur));
+  assert.equal(RISK_DEFAULTS.risk_flag_duplicate_order, true); assert.equal(RISK_DEFAULTS.risk_token_duplicate_order, true);
+  assert.equal(RISK_DEFAULTS.risk_flag_high_value, true); assert.equal(RISK_DEFAULTS.risk_token_high_value, true);
+  assert.equal(RISK_DEFAULTS.risk_token_last_order, false); assert.equal(RISK_DEFAULTS.risk_token_units, false);
+  assert.equal(RISK_DEFAULTS.risk_high_value_amount, 5000); assert.equal(RISK_DEFAULTS.risk_duplicate_days, 30);
+});
+const HOOD = [{ productId: 'p1', size: 'M', qty: 1 }];
+test('duplicate order: the same items as an earlier order that is not delivered yet', () => {
+  const prev = (status, extra = {}) => order(status, { items: [{ productId: 'p1', size: 'M', qty: 1 }], ...extra });
+  const r = run({ lines: HOOD }, { orders: [prev('processing')] });
+  assert.ok(codes(r).includes('duplicate_order')); assert.equal(r.needsToken, true); assert.match(r.reasons.find((x) => x.code === 'duplicate_order').text, /Same items as order BR1042 .*placed 3 days ago/);
+  assert.ok(!codes(run({ lines: HOOD }, { orders: [prev('delivered')] })).includes('duplicate_order'), 'a delivered one was received, so buying again is not a duplicate');
+  assert.ok(!codes(run({ lines: [{ productId: 'p1', size: 'L', qty: 1 }] }, { orders: [prev('processing')] })).includes('duplicate_order'), 'another size is a different order');
+  assert.ok(!codes(run({ lines: [{ productId: 'p2', size: 'M', qty: 1 }] }, { orders: [prev('processing')] })).includes('duplicate_order'));
+  assert.ok(codes(run({ lines: [{ productId: 'p1', size: 'M', qty: 3 }] }, { orders: [prev('paid')] })).includes('duplicate_order'), 'quantity does not matter');
+  assert.ok(!codes(run({ lines: HOOD }, { orders: [prev('processing', { created_at: daysAgo(40) })] })).includes('duplicate_order'), 'older than the window');
+  assert.ok(codes(run({ lines: HOOD }, { orders: [prev('processing', { created_at: daysAgo(40) })] }, { risk_duplicate_days: 60 })).includes('duplicate_order'), 'the window is a setting');
+  assert.ok(!codes(run({ lines: HOOD }, { orders: [prev('cancelled')] })).includes('duplicate_order'), 'cancelled before shipping does not count');
+  assert.ok(!codes(run({ lines: HOOD }, { orders: [prev('pending_payment')] })).includes('duplicate_order'), 'an unpaid attempt is not an order');
+  assert.ok(!codes(run({ lines: HOOD }, { orders: [{ ...prev('processing'), items: null }] })).includes('duplicate_order'), 'an old order with no item list is skipped, not guessed');
+  assert.ok(!codes(run({ lines: HOOD }, { orders: [prev('processing')] }, { risk_flag_duplicate_order: false, risk_token_duplicate_order: false })).includes('duplicate_order'), 'can be switched off');
+  const two = run({ lines: [{ productId: 'p1', size: 'M', qty: 1 }, { productId: 'p2', size: 'M', qty: 1 }] }, { orders: [order('paid', { items: [{ productId: 'p2', size: 'M', qty: 1 }, { productId: 'p1', size: 'M', qty: 1 }] })] });
+  assert.ok(codes(two).includes('duplicate_order'), 'same set in another order');
+});
+test('high order value: above the amount in settings, 0 switches it off, token by default', () => {
+  assert.equal(run({ orderValue: 5000 }).verdict, 'normal', 'exactly the amount is not above it');
+  const r = run({ orderValue: 5001 }); assert.deepEqual(codes(r), ['high_value']); assert.equal(r.needsToken, true); assert.match(r.reasons[0].text, /\u20b95,001 is above \u20b95,000/);
+  assert.equal(run({ orderValue: 7999 }, {}, { risk_high_value_amount: 8000 }).verdict, 'normal', 'the amount is a setting');
+  assert.equal(run({ orderValue: 8001 }, {}, { risk_high_value_amount: 8000 }).verdict, 'risky');
+  assert.equal(run({ orderValue: 99999 }, {}, { risk_high_value_amount: 0 }).verdict, 'normal', '0 = off');
+  assert.equal(run({}).verdict, 'normal', 'no value given: nothing to judge');
+  assert.equal(run({ orderValue: 9000 }, {}, { risk_token_high_value: false }).needsToken, false, 'flag without token');
+  assert.equal(run({ orderValue: 9000 }, {}, { risk_flag_high_value: false, risk_token_high_value: false }).verdict, 'normal');
 });

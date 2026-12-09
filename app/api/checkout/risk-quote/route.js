@@ -35,7 +35,7 @@ export const POST = route(async (req) => {
   const cod = await codFor(c.pincode, commerce);
   if (!cod.available) return json({ ready: true, advance: 0, cod: null, codOff: true, codOffMessage: codOffMessage(online.prepaid_discount) });
   const sessionId = /^[\w-]{8,64}$/.test(String(b.sessionId || '')) ? String(b.sessionId) : '';
-  const r = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, ip, sessionId, cod, safeCode: Boolean(discount?.safe_bundle), googleUnavailable: !googleOn() || Boolean(g.googleDown) });
+  const r = await evaluateRisk({ commerce, customer: c, lines, geo: check.geo, pin: check.entry, ip, sessionId, cod, safeCode: Boolean(discount?.safe_bundle), googleUnavailable: !googleOn() || Boolean(g.googleDown), orderValue: online.subtotal - online.bundle_discount - online.discount_amount });
   const totals = computeTotals({ lines, discount, method: 'cod', settings: commerce, tokenAmount: r.token });
   if (sessionId) {
     await saveCheckoutRisk(sessionId, riskPatch(r, cod, {

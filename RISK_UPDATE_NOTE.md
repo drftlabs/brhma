@@ -127,3 +127,20 @@ Rule 5 (typed address) is **skipped** when Google could not help: the server has
 - **Rules that flag (any one):** last order not delivered; same IP under a different phone or email; checkout in under 30 seconds; GPS far from the PIN (only if the location button was used); area/PIN typed instead of chosen from Google (skipped if Google was not working); **house number has no digit (new)**; **landmark does not look like a real name (new)**; **area does not look like a real name (new)**; two or more units outside a bundle. Rules 6 to 8 have one switch in Settings.
 - "Looks like a real name" is a simple test (not junk words like na/ok/test, not repeated or keyboard letters, at least 3 letters, a vowel in longer words). It can flag real but unusual names, such as an all-consonant abbreviation; that only means a call.
 - Tested: 140 tests, build, and the payment cards at 390 and 1280 px with sample data (no jump, no risk wording). Not tested: real orders or the live database.
+
+---
+# Follow-up 5 (9 Dec 2026): every rule in Settings, with Mark Risky and Ask token per rule; Duplicate order and High order value
+**Apply on top of `brhma-update-flag-only-7dec-v2.zip`.** **SQL to run:** `supabase/migrations/020_risk_rule_settings.sql` (turns the checks back to On, removes three old switches that the new boxes replace).
+**Admin > Settings > "Order risk rules"** now lists every rule. For each rule two boxes: **Mark Risky (call and check)** and **Ask token (cash on delivery)**. Ticking Ask token also ticks Mark Risky; unticking Mark Risky also unticks Ask token; neither ticked = rule off. The numbers of each rule (days, seconds, km, units, amount) sit inside that rule. One box at the top sets the **token amount for cash on delivery (Rs 99)**. A top selector: On / Record only (marks Risky, nobody asked for a token) / Off.
+**Defaults after this update**
+| Rule | Mark Risky | Ask token |
+|---|---|---|
+| Duplicate order (new) | yes | **yes** |
+| High order value, above Rs 5,000 (new) | yes | **yes** |
+| Last order not delivered, Same IP new identity, Fast to checkout (30 s), GPS far (20 km), Typed address, House number incomplete, Landmark odd, Area odd, Several units (2+, not a bundle), COD answer unknown | yes | no |
+Change any of these in Settings; no code change needed.
+**How the two new rules work**
+- **Duplicate order:** the same items (same product and same size, any quantity) as an earlier order of the same phone or email that is not delivered yet (Confirmed, Processing, Shipped, RTO, Refused), placed within 30 days (setting). A delivered earlier order is not a duplicate (the customer received it). Cancelled-before-shipping and unpaid attempts do not count. Orders from before this update that have no item list are skipped.
+- **High order value:** the order value after discounts, before shipping and the COD charge, strictly above the amount (Rs 5,000 default; 0 turns it off). Your usual order is Rs 2,600, so a two-piece Rs 5,200 order now asks COD customers for the token. Change the amount if that is not what you want.
+**Token behaviour:** the token is asked only from a cash on delivery customer, only when the order matches a rule ticked Ask token (or the phone is marked Always flag as Risky), and only when the top selector is On. Online payers are never asked. Risky orders with no Ask-token rule just show "Risky: call and check". The order page lists each reason and marks the ones that ask for the token.
+**Tested:** 144 tests (each new rule, the boundaries, the per-rule flag/token logic, settings validation), build, and the Settings screen in headless Chromium at 390 and 1280 px (tick logic, no sideways scroll). **Not tested:** real orders, the live database, a real Rs 99 payment, saving from the real admin login.

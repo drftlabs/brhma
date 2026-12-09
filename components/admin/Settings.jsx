@@ -21,13 +21,21 @@ function Form({ section, initial, children, title }) {
 }
 
 
-const RISK_NUMBERS = [
-  ['risk_token_amount', 'Advance token (₹)', 'Paid online now by a Risky customer who chooses cash on delivery. It is taken off the total.'],
-  ['risk_ip_days', 'Rule 2: IP reuse window (days)', 'An earlier order (not cancelled) from the same IP address, under a different phone or email, within this many days makes the checkout Risky.'],
-  ['risk_checkout_seconds', 'Rule 3: fast to checkout (seconds)', 'Risky if checkout opens less than this many seconds after the visit started.'],
-  ['risk_gps_km', 'Rule 4: GPS far from the PIN (km)', 'Only for customers who tapped "Use current location". Risky if that point is more than this far from the PIN now in the form. Typed and Google addresses are not checked by this rule.'],
-  ['risk_units', 'Rule 9: units that are not a bundle', 'Risky from this many units (2 = the same product twice, or two different products). Element combos and safe combo codes are not counted.'],
-  ['risk_cod_cache_hours', 'Remember a PIN\'s COD answer (hours)', 'The courier is asked once per PIN in this time. If it cannot be reached, the last answer is used.'],
+// Every risk rule, in one place. "Mark Risky" tells your team to call and check the order. "Ask token" also makes a cash on delivery customer pay the token online first.
+// Ticking Ask token always ticks Mark Risky. A rule with neither ticked is off.
+const RULE_UI = [
+  { code: 'duplicate_order', title: 'Duplicate order', help: 'The same items (same product and size, any quantity) as an earlier order of the same phone or email that is not delivered yet, placed within the days below.', numbers: [['risk_duplicate_days', 'Look back (days)']] },
+  { code: 'high_value', title: 'High order value', help: 'The order value after discounts (before shipping and the COD charge) is above this amount. 0 turns the amount check off.', numbers: [['risk_high_value_amount', 'Amount (₹)']] },
+  { code: 'last_order', title: 'Last order not delivered', help: 'The latest earlier order of the same phone or email is Confirmed, Processing, Shipped, Out for delivery, RTO or Refused (not Delivered).', checks: [['risk_clear_delivered', 'A delivered earlier order of this customer clears this rule and the same-IP rule']] },
+  { code: 'ip_reuse', title: 'Same IP, new identity', help: 'An earlier order (not cancelled) from the same IP address under a different phone or email, within the days below.', numbers: [['risk_ip_days', 'Window (days)']] },
+  { code: 'fast', title: 'Reached checkout too fast', help: 'Checkout opened less than this many seconds after the visit started.', numbers: [['risk_checkout_seconds', 'Seconds']], checks: [['risk_ignore_direct_checkout', 'Do not time a visit that began on the checkout page itself (for example a WhatsApp reminder link)']] },
+  { code: 'gps_far', title: 'GPS far from the PIN', help: 'Only when the customer used "Use current location" and then changed the PIN: more than this far from the GPS point.', numbers: [['risk_gps_km', 'Distance (km)']], checks: [['risk_gps_add_reach', 'Add the PIN\'s own spread to the distance (large rural PINs)']] },
+  { code: 'typed_address', title: 'Address typed, not from Google', help: 'The area was typed instead of chosen from Google suggestions, or the PIN was changed after a Google pick. Skipped when Google address search is not working.' },
+  { code: 'house_incomplete', title: 'House number incomplete', help: 'The house / flat number has no digit in it (only words).' },
+  { code: 'landmark_odd', title: 'Landmark does not look like a name', help: 'The landmark looks like junk (for example "na", "ok", keyboard letters).' },
+  { code: 'area_odd', title: 'Area does not look like a name', help: 'The area looks like junk (for example "xxxx", keyboard letters).' },
+  { code: 'units', title: 'Several units, not a bundle', help: 'This many units or more outside an element combo. Element combos and combo codes marked "safe bundle" are not counted.', numbers: [['risk_units', 'Units (2 or more)']] },
+  { code: 'cod_unknown', title: 'No cash on delivery answer for the PIN', help: 'Nobody (admin lists, Shadowfax) could say whether COD works for this PIN. COD stays available.' },
 ];
 /** Only the risk values are sent, so they cannot overwrite the other commerce settings. */
 function RiskCard({ initial }) {
@@ -42,23 +50,33 @@ function RiskCard({ initial }) {
     if (r.ok) setV(Object.fromEntries(Object.entries(r.data.value).filter(([k]) => k.startsWith('risk_'))));
   };
   const set = (k, x) => setV({ ...v, [k]: x });
+  const flag = (c, x) => setV({ ...v, ['risk_flag_' + c]: x, ...(x ? {} : { ['risk_token_' + c]: false }) });
+  const token = (c, x) => setV({ ...v, ['risk_token_' + c]: x, ...(x ? { ['risk_flag_' + c]: true } : {}) });
   return (
     <form className="s-form a-card" onSubmit={save} data-risk-settings>
-      <h2>Order risk</h2>
-      <p className="s-sub">Each order is marked Normal or Risky for your team to call and check. It is Risky if any one rule fires: (1) the customer's last order is not Delivered, (2) the same IP was used by a different phone or email, (3) checkout opened too soon after landing, (4) the GPS point is far from the PIN (only when the customer used Use current location), (5) the area or PIN was typed instead of chosen from Google suggestions, (6) the house number has no digits, (7) the landmark does not look like a real name, (8) the area does not look like a real name, (9) several units that are not a bundle. <b>In "Flag only" mode (the current setting) the customer sees nothing different and is never asked for an advance.</b> Customers never see the word risky or the reasons.</p>
-      <label className="s-field a-field"><span>Mode</span>
+      <h2>Order risk rules</h2>
+      <p className="s-sub">Every order is checked against the rules below. For each rule you choose what happens when it matches: <b>Mark Risky</b> (your team sees "Risky: call and check" on the order) and <b>Ask token</b> (a customer paying by cash on delivery must first pay the token below online, and pays the rest on delivery). A rule with neither ticked is off. Customers never see the word risky or the reasons.</p>
+      <label className="s-field a-field"><span>Order risk checks</span>
         <select value={v.risk_mode} onChange={(e) => set('risk_mode', e.target.value)}>
-          <option value="on">On: also ask Risky customers for the advance token (paused)</option>
-          <option value="shadow">Flag only (current): mark orders Risky for the team, nothing changes for customers</option>
+          <option value="on">On: use the rules below, including Ask token</option>
+          <option value="shadow">Record only: mark orders Risky, but nobody is asked for a token</option>
           <option value="off">Off: no checks</option>
         </select></label>
-      <Check label="Rules 1 and 2: a delivered earlier order for the same phone or email clears them" checked={v.risk_clear_delivered} onChange={(x) => set('risk_clear_delivered', x)} />
-      <Check label="Rule 3: do not time a visit that began on the checkout page itself (for example a WhatsApp reminder link)" checked={v.risk_ignore_direct_checkout} onChange={(x) => set('risk_ignore_direct_checkout', x)} />
-      <Check label="Rules 6 to 8: flag a house number without digits, and a landmark or area that does not look like a real name" checked={v.risk_address_quality} onChange={(x) => set('risk_address_quality', x)} />
-      <Check label="Rule 5: typed address (not from Google suggestions) makes the checkout Risky" checked={v.risk_typed_address} onChange={(x) => set('risk_typed_address', x)} />
-      <Check label="Rule 4: add the PIN's own spread to the distance (large rural PINs)" checked={v.risk_gps_add_reach} onChange={(x) => set('risk_gps_add_reach', x)} />
-      <Check label="No cash on delivery answer at all for a PIN: keep COD available, but treat the checkout as Risky" checked={v.risk_cod_unknown_risky} onChange={(x) => set('risk_cod_unknown_risky', x)} />
-      {RISK_NUMBERS.map(([k, label, help]) => <Input key={k} label={label} help={help} type="number" min="0" inputMode="numeric" value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />)}
+      <Input label="Token amount for cash on delivery (₹)" help="Paid online now when a cash on delivery order matches a rule ticked Ask token. It is taken off the total, and the rest is paid on delivery." type="number" min="0" inputMode="numeric" value={v.risk_token_amount ?? ''} onChange={(e) => set('risk_token_amount', e.target.value)} />
+      {RULE_UI.map((r) => (
+        <fieldset key={r.code} className="a-rule" data-rule={r.code}>
+          <legend>{r.title}</legend>
+          <p className="s-sub">{r.help}</p>
+          {(r.numbers || []).map(([k, label]) => <Input key={k} label={label} type="number" min="0" inputMode="numeric" value={v[k] ?? ''} onChange={(e) => set(k, e.target.value)} />)}
+          {(r.checks || []).map(([k, label]) => <Check key={k} label={label} checked={Boolean(v[k])} onChange={(x) => set(k, x)} />)}
+          <div className="a-rule-pick">
+            <Check label="Mark Risky (call and check)" checked={Boolean(v['risk_flag_' + r.code])} onChange={(x) => flag(r.code, x)} />
+            <Check label="Ask token (cash on delivery)" checked={Boolean(v['risk_token_' + r.code])} onChange={(x) => token(r.code, x)} />
+          </div>
+        </fieldset>
+      ))}
+      <p className="s-sub">Also: a phone number you mark <b>Trusted</b> on an order page is never flagged, and one marked <b>Always flag as Risky</b> always is and always asks for the token.</p>
+      <Input label="Remember a PIN's COD answer (hours)" help="The courier is asked once per PIN in this time. If it cannot be reached, the last answer is used." type="number" min="0" inputMode="numeric" value={v.risk_cod_cache_hours ?? ''} onChange={(e) => set('risk_cod_cache_hours', e.target.value)} />
       <p className="s-sub">Cash on delivery by PIN uses the lists "COD off PINs" and "COD allowed PINs" in Delivery settings, and the Shadowfax serviceability check when SHADOWFAX_API_TOKEN is set in Vercel (see SETTINGS_GUIDE.md). Shadowfax does not report COD itself, so "cannot deliver to this PIN" means no COD there.</p>
       <button type="submit" className="s-btn">Save</button> <span role="status">{message}</span>
     </form>
